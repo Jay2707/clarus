@@ -81,6 +81,7 @@ Insurance RAG projects are common, and so are paid policy checkers. Most of the 
 - Parsing was also tried by hand on nine real insurers' PDFs. Standard health wordings read well. Benefit tables, long endorsement lists and some multi-column layouts do not, and clause numbers there can differ from the printed ones. There is no accuracy figure for real policies.
 - Scanned PDFs are refused. There is no OCR.
 - English only.
+- The 3D opening needs a graphics card. Without one, the page shows its words alone so that scrolling stays smooth.
 - The Claude step has been tested against mocks, not the live API.
 - It is a reading aid, not advice.
 

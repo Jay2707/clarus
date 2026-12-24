@@ -7,6 +7,14 @@ export const HOLD = 1.4;
 /** The rolled part of a page that is being turned: its printed side, then its back. */
 export const Curl = () => <i className="curl" aria-hidden="true"><i /><i /></i>;
 
+/** A 3D context, unless the processor would have to draw it. That takes seconds a picture, and the page would freeze. */
+function graphics(canvas: HTMLCanvasElement) {
+  const gl = canvas.getContext('webgl2', { powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+  // Browsers do not always refuse by themselves, so look at the name too.
+  const name = gl?.getParameter(gl.getExtension('WEBGL_debug_renderer_info')?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER);
+  return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name) ? null : gl;
+}
+
 const at = (n: number) => ({ 'data-at': n, style: { '--at': n } as CSSProperties });
 
 interface Props {
@@ -17,7 +25,7 @@ interface Props {
   onAnswer: () => void;
 }
 
-/** The opening: the sample policy in 3D, played by scrolling. Without WebGL or with reduced motion the acts are plain text. */
+/** The opening: the sample policy in 3D, played by scrolling. Without a graphics card or with reduced motion the acts are plain text. */
 export function Stage({ children, question, busy, onAnswer }: Props) {
   const stage = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -47,13 +55,14 @@ export function Stage({ children, question, busy, onAnswer }: Props) {
 
     let gone = false;
     let stop = () => {};
-    void import('./scene').then(({ play }) => (gone ? undefined : play(canvas.current!, scroll, still))).then(
+    const gl = graphics(canvas.current!);
+    if (gl) void import('./scene').then(({ play }) => (gone ? undefined : play(gl, scroll, still))).then(
       (end) => {
         if (gone) return end?.();
         stop = end!;
         el.classList.add('lit');
       },
-      () => {}, // no WebGL here: the words carry the story on their own
+      () => {}, // the words carry the story on their own
     );
     return () => {
       gone = true;

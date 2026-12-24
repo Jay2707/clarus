@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 90_000,
-  // The 3D opening is drawn by the processor here, which leaves little of it for the page.
+  reporter: 'list', // with times, so that a slow machine shows in the log
+  // The processor does everything here: the language model, and in one test the 3D opening.
   expect: { timeout: 20_000 },
   fullyParallel: true,
   workers: 2,

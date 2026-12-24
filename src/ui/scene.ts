@@ -185,10 +185,11 @@ function acts(tall: boolean): { sheets: Formation[]; camera: [T.Vector3, T.Vecto
   };
 }
 
-/** Plays the policy on the canvas. `scroll` says which act it is at, 0 to 4, with fractions on the way between two. */
-export async function play(canvas: HTMLCanvasElement, scroll: () => number, still: boolean): Promise<() => void> {
+/** Plays the policy on the canvas of `gl`. `scroll` says which act it is at, 0 to 4, with fractions on the way between two. */
+export async function play(gl: WebGL2RenderingContext, scroll: () => number, still: boolean): Promise<() => void> {
+  const canvas = gl.canvas as HTMLCanvasElement;
   await Promise.all(['400 20px Marcellus', '450 20px "Hanken Grotesk Variable"', '600 20px "Hanken Grotesk Variable"'].map((f) => document.fonts.load(f, '₹aé')));
-  const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true });
   renderer.toneMapping = T.NeutralToneMapping;
   renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;

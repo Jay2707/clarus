@@ -77,24 +77,36 @@ test('explains a file it cannot read', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('not a PDF');
 });
 
-test('the opening plays in 3D as you scroll, and is plain text with reduced motion', async ({ page }) => {
-  const words = ['See what your policy takes back', 'Eighty clauses', '24 give 42 take back', 'We are expecting a baby. What will the policy pay?', 'At most ₹50,000, and nothing for 24 months'];
-  const line = (name: string) => page.locator('.stage').getByRole('heading', { name });
-  await page.goto('/');
-  // A shader that does not compile logs an error, which fails the test.
-  await expect(page.locator('.stage')).toHaveClass(/lit/, { timeout: 20_000 });
-  for (const [act, name] of words.entries()) {
-    await page.locator('.stage').evaluate((el: HTMLElement, at) => scrollTo({ top: at * (el.offsetHeight - 1.4 * innerHeight), behavior: 'instant' }), act / 4);
-    await expect(line(name)).toBeInViewport({ ratio: 1 });
-    await expect.poll(() => page.locator('.act').evaluateAll((acts) => acts.flatMap((el, i) => (getComputedStyle(el).opacity === '0' ? [] : [i])))).toEqual([act]);
-  }
-  await page.getByRole('button', { name: 'Open this answer' }).click();
-  await expect(page.locator('.ledger')).toContainText('₹50,000', { timeout: 60_000 });
+const words = ['See what your policy takes back', 'Eighty clauses', '24 give 42 take back', 'We are expecting a baby. What will the policy pay?', 'At most ₹50,000, and nothing for 24 months'];
+for (const card of [true, false]) {
+  test(`the opening plays as you scroll, ${card ? 'in 3D' : 'in words alone without a graphics card'}`, async ({ page }) => {
+    test.slow(card); // The processor draws the 3D here.
+    // The site goes by the name of what draws the 3D. Test browsers seldom have a graphics card, so give it one here.
+    await page.addInitScript((name) => {
+      const { getParameter } = WebGL2RenderingContext.prototype;
+      WebGL2RenderingContext.prototype.getParameter = function (what) {
+        return what === 0x9246 ? name : getParameter.call(this, what);
+      };
+    }, card ? 'A graphics card' : 'Google SwiftShader');
+    await page.goto('/');
+    // A shader that does not compile logs an error, which fails the test.
+    if (card) await expect(page.locator('.stage')).toHaveClass(/lit/);
+    for (const [act, name] of words.entries()) {
+      await page.locator('.stage').evaluate((el: HTMLElement, at) => scrollTo({ top: at * (el.offsetHeight - 1.4 * innerHeight), behavior: 'instant' }), act / 4);
+      await expect(page.locator('.stage').getByRole('heading', { name })).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => page.locator('.act').evaluateAll((acts) => acts.flatMap((el, i) => (getComputedStyle(el).opacity === '0' ? [] : [i])))).toEqual([act]);
+    }
+    expect(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.includes('scene')))).toBe(card);
+    await page.getByRole('button', { name: 'Open this answer' }).click();
+    await expect(page.locator('.ledger')).toContainText('₹50,000', { timeout: 60_000 });
+  });
+}
 
+test('the opening is plain text with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await expect(page.locator('.stage')).toHaveClass(/still/);
-  for (const name of words) await expect(line(name)).toBeVisible();
+  for (const name of words) await expect(page.locator('.stage').getByRole('heading', { name })).toBeVisible();
 });
 
 test('the keyboard can get back to the top of the home page, and a policy slides over it', async ({ page }) => {

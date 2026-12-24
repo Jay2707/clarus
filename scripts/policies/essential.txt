@@ -1,0 +1,44 @@
+@title Harbour Essential Health Policy
+@insurer Marlowe Bay General Insurance
+@sub Policy wording. Individual cover, sum insured ₹3,00,000
+@columns 1
+# 1 About this policy
+1.1 Our promise | If You need Hospitalisation for an illness or injury during the Policy Period, We will pay the medical expenses up to the Sum Insured, subject to the limits in Section 4, the waiting periods in Section 5 and the exclusions in Section 6.
+1.2 Who is covered | This policy covers only the person named in the Schedule. The Sum Insured is not shared with anyone else.
+# 2 Definitions
+2.1 Hospital | “Hospital” means a registered institution with at least 10 in-patient beds, qualified nurses on duty at all hours and its own operation theatre.
+2.2 Hospitalisation | “Hospitalisation” means admission to a Hospital for at least 24 consecutive hours, except for Day Care Treatment.
+2.3 Day care treatment | “Day Care Treatment” means a procedure that needs less than 24 hours in a Hospital because of technological advancement.
+2.4 Pre-existing disease | “Pre-Existing Disease” means any condition diagnosed or treated within 48 months before the first policy was issued by Us.
+2.5 Partner hospital | “Partner Hospital” means a Hospital that has agreed to provide cashless treatment to Our customers.
+# 3 What We pay for
+3.1 Hospital stay | We will pay for room rent, nursing, intensive care, doctors’ fees, operation theatre charges, medicines and tests during Hospitalisation. Room rent is subject to clause 4.1.
+3.2 Before and after | We will pay for related medical expenses in the 30 days before admission and the 30 days after discharge.
+3.3 Day care | We will pay for Day Care Treatment, including dialysis, chemotherapy and cataract surgery. Cataract surgery is subject to clause 4.2.
+3.4 Ambulance | We will pay for a road ambulance to the nearest Hospital in an emergency, up to the limit in clause 4.4.
+3.5 Mental illness | We will pay for Hospitalisation for mental illness. Out-patient therapy is not included.
+# 4 Limits and your share
+4.1 Room rent | Room rent is limited to ₹3,000 per day, and intensive care to ₹6,000 per day. If You choose a costlier room, You must bear the difference in room rent only.
+4.2 Cataract | Our payment for cataract surgery is limited to ₹25,000 per eye, including the lens.
+4.3 Co-payment | You must bear 10% of every admissible claim, whatever Your age.
+4.4 Ambulance | Our payment for a road ambulance is limited to ₹1,000 per Hospitalisation.
+4.5 Treatment outside a partner hospital | If You are treated in a Hospital that is not a Partner Hospital, You must bear an additional 20% of the admissible claim.
+4.6 Joint replacement | Our payment for knee or hip replacement is limited to ₹1,00,000 per joint, including the implant.
+# 5 Waiting periods
+5.1 First 30 days | We will not pay for any illness that begins within the first 30 days of the first policy. This does not apply to injury caused by an accident.
+5.2 Pre-existing diseases | We will not pay for treatment of a Pre-Existing Disease, such as diabetes or hypertension, until 48 months of continuous cover have passed since the first policy.
+5.3 Listed conditions | We will not pay for the following until 12 months of continuous cover have passed: (a) cataract; (b) hernia; (c) stones in the kidney or gall bladder; (d) piles, fissures and fistula.
+5.4 Joint replacement | We will not pay for replacement of a knee or hip until 48 months of continuous cover have passed, unless the need arises from an accident.
+# 6 What We never pay for
+6.1 Maternity | We will not pay for pregnancy, childbirth, caesarean section, miscarriage or the care of a newborn baby.
+6.2 Cosmetic treatment | We will not pay for cosmetic or plastic surgery, unless it is needed for reconstruction after an accident, burns or cancer.
+6.3 Dental treatment | We will not pay for dental treatment of any kind, unless it is caused by an accident and needs Hospitalisation.
+6.4 Alcohol and drugs | We will not pay for illness or injury caused by the use of alcohol or drugs.
+6.5 AYUSH treatment | We will not pay for treatment under Ayurveda, Yoga, Unani, Siddha or Homeopathy.
+6.6 Treatment abroad | We will not pay for treatment received outside India.
+# 7 Claims and renewal
+7.1 Planned admission | You must tell Us at least 48 hours before a planned admission.
+7.2 Emergency admission | You must tell Us within 24 hours of an emergency admission.
+7.3 Documents | You must send the claim form, discharge summary and original bills within 15 days of discharge.
+7.4 Telling the truth | We may cancel the policy and refuse the claim if You fail to disclose a material fact when You apply, including any Pre-Existing Disease.
+7.5 Late renewal | If the premium is not paid within 15 days of the due date, the policy ends and all waiting periods start again.

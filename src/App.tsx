@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { hostedWriter, savedKey, saveKey, write, type Writer } from './app/claude';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { hostedWriter, write, type Writer } from './app/claude';
 import { embed, MODEL_BYTES, type Progress } from './app/embedder';
-import { deletePolicy, listPolicies, savePolicy, type Saved } from './app/library';
 import { openPdf } from './app/pdf';
 import { GENERAL, SAMPLES, type Sample } from './app/samples';
 import type { Task } from './rag/answer';
@@ -10,17 +9,49 @@ import { readPdf } from './rag/parse';
 import { buildIndex, passage, search, tokens, type Index } from './rag/retrieve';
 import { Ask, type Result } from './ui/Ask';
 import { Catches } from './ui/Catches';
+import { Compare, type Comparison } from './ui/Compare';
 import { ConnectDialog } from './ui/ConnectDialog';
 import { Landing } from './ui/Landing';
 import { Proof } from './ui/Proof';
 import { ThemePicker } from './ui/ThemePicker';
 import { Strip, Viewer } from './ui/Viewer';
+import type { Policy } from './rag/types';
 
-type Doc = Omit<Saved, 'version'>;
-type Tab = 'ask' | 'catches' | 'proof';
-const TABS: [Tab, string][] = [['ask', 'Ask'], ['catches', 'Catches'], ['proof', 'Proof']];
+/** Lives in memory only. Nothing a person opens, types or connects is written to disk. */
+interface Doc {
+  id: string;
+  bytes: ArrayBuffer;
+  policy: Policy;
+  /** Policy start date as typed, YYYY-MM-DD. */
+  startsOn?: string;
+}
+type Tab = 'ask' | 'catches' | 'compare' | 'proof';
+const TABS: [Tab, string][] = [['ask', 'Ask'], ['catches', 'Catches'], ['compare', 'Compare'], ['proof', 'Proof']];
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Try again.');
+
+async function open(source: Sample | File): Promise<Doc> {
+  const upload = source instanceof File;
+  let bytes: ArrayBuffer;
+  if (upload) bytes = await source.arrayBuffer();
+  else {
+    const res = await fetch(new URL(`samples/${source.id}.pdf`, document.baseURI));
+    if (!res.ok) throw new Error('Could not load the sample policy.');
+    bytes = await res.arrayBuffer();
+  }
+  try {
+    const pdf = await openPdf(bytes);
+    const policy = await readPdf(pdf, source.name.replace(/\.pdf$/i, '')).finally(() => pdf.loadingTask.destroy());
+    return { id: upload ? crypto.randomUUID() : source.id, bytes, policy };
+  } catch (e) {
+    const kind = (e as Error).name;
+    if (kind === 'PasswordException') throw new Error('This PDF is locked with a password. Save an unlocked copy and try that.');
+    if (kind === 'InvalidPDFException') throw new Error('That file is not a PDF Clarix can open.');
+    throw e;
+  }
+}
+
+const indexOf = async (policy: Policy, onProgress?: (p: Progress) => void) => buildIndex(policy, await embed(policy.clauses.map(passage), onProgress));
 
 /** A letter is mostly courtesy. Averaging the sentences that carry content keeps the reason in view. */
 async function embedInput(task: Task, input: string): Promise<Float32Array> {
@@ -30,7 +61,6 @@ async function embedInput(task: Task, input: string): Promise<Float32Array> {
 }
 
 export function App() {
-  const [saved, setSaved] = useState<Saved[]>([]);
   const [doc, setDoc] = useState<Doc>();
   const [index, setIndex] = useState<Index>();
   const [progress, setProgress] = useState<Progress>();
@@ -41,40 +71,27 @@ export function App() {
   const [currentId, setCurrentId] = useState<number>();
   const [selected, setSelected] = useState<string>();
   const [paneOpen, setPaneOpen] = useState(false);
-  const [writer, setWriter] = useState<Writer | undefined>(savedKey);
+  const [comparison, setComparison] = useState<Comparison>();
+  const [writer, setWriter] = useState<Writer>();
   const [connecting, setConnecting] = useState(false);
   const openId = useRef<string>(undefined);
   const indexing = useRef<Promise<Index>>(undefined);
   const abort = useRef<AbortController>(undefined);
   const nextId = useRef(1);
 
-  const refresh = useCallback(() => listPolicies().then(setSaved, () => setSaved([])), []);
-  useEffect(() => void refresh(), [refresh]);
   useEffect(() => void hostedWriter().then((w) => w && setWriter(w)), []);
 
-  const store = (d: Doc) => savePolicy(d).then(refresh, () => undefined); // private windows may refuse storage
-
   const readIn = (d: Doc) => {
-    const job = (async () => {
-      const vectors = d.vectors ?? (await embed(d.policy.clauses.map(passage), (p) => openId.current === d.id && setProgress(p)));
-      return { ix: buildIndex(d.policy, vectors), vectors };
-    })();
-    indexing.current = job.then((r) => r.ix);
+    const current = () => openId.current === d.id;
+    const job = (indexing.current = indexOf(d.policy, (p) => current() && setProgress(p)));
     job.then(
-      ({ ix, vectors }) => {
-        if (openId.current !== d.id) return;
+      (ix) => {
+        if (!current()) return;
         setIndex(ix);
         setProgress(undefined);
-        if (!d.vectors) {
-          setDoc((now) => {
-            const next = { ...(now ?? d), vectors };
-            void store(next);
-            return next;
-          });
-        }
       },
       (e) => {
-        if (openId.current !== d.id) return;
+        if (!current()) return;
         setProgress(undefined);
         setError(message(e));
       },
@@ -85,6 +102,8 @@ export function App() {
     openId.current = d.id;
     setDoc(d);
     setIndex(undefined);
+    setProgress(undefined);
+    setComparison(undefined);
     setResults([]);
     setCurrentId(undefined);
     setSelected(undefined);
@@ -93,38 +112,27 @@ export function App() {
     readIn(d);
   };
 
-  const load = async (id: string, name: string, get: () => Promise<ArrayBuffer>) => {
+  const load = async (source: Sample | File) => {
     setBusy(true);
     setError(undefined);
     try {
-      const bytes = await get();
-      const pdf = await openPdf(bytes);
-      const policy = await readPdf(pdf, name).finally(() => pdf.loadingTask.destroy());
-      show({ id, name: policy.title, addedAt: Date.now(), bytes, policy });
+      show(await open(source));
     } catch (e) {
-      const kind = (e as Error).name;
-      setError(kind === 'PasswordException' ? 'This PDF is locked with a password. Save an unlocked copy and try that.' : kind === 'InvalidPDFException' ? 'That file is not a PDF Proviso can open.' : message(e));
+      setError(message(e));
     } finally {
       setBusy(false);
     }
-  };
-
-  const openSample = (s: Sample) => {
-    const known = saved.find((p) => p.id === s.id);
-    if (known) return show(known);
-    void load(s.id, s.name, async () => {
-      const res = await fetch(new URL(`samples/${s.id}.pdf`, document.baseURI));
-      if (!res.ok) throw new Error('Could not load the sample policy.');
-      return res.arrayBuffer();
-    });
   };
 
   const close = () => {
     abort.current?.abort();
     openId.current = undefined;
     setDoc(undefined);
+    setResults([]);
+    setIndex(undefined);
+    setProgress(undefined);
+    setComparison(undefined);
     setError(undefined);
-    void refresh();
   };
 
   const patch = (id: number, change: Partial<Result>) => setResults((all) => all.map((r) => (r.id === id ? { ...r, ...change } : r)));
@@ -139,9 +147,12 @@ export function App() {
     try {
       if (!index && !progress) readIn(doc); // the first attempt failed, so try again
       const ix = index ?? (await indexing.current!);
-      const found = search(ix, input, await embedInput(task, input));
+      const vector = await embedInput(task, input);
+      const started = performance.now();
+      const found = search(ix, input, vector);
+      const ms = performance.now() - started;
       if (openId.current !== policyId) return;
-      setResults((all) => [{ id, task, input, search: found, writing: !!writer }, ...all]);
+      setResults((all) => [{ id, task, input, search: found, ms, writing: !!writer }, ...all]);
       setCurrentId(id);
       setSelected(found.hits[0]?.clause.id);
       setBusy(false);
@@ -170,8 +181,8 @@ export function App() {
   return (
     <div className={doc ? 'app working' : 'app'}>
       <header>
-        <button type="button" className="wordmark" onClick={close} aria-label="Proviso, home">Proviso</button>
-        {doc && <span className="doc-name">{doc.name}</span>}
+        <button type="button" className="wordmark" onClick={close} aria-label="Clarix, home"><Mark />Clarix</button>
+        {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
         {writer?.via !== 'claude.ai' && (
           <button type="button" className="plain" onClick={() => setConnecting(true)}>{writer ? 'Claude connected' : 'Connect Claude'}</button>
@@ -181,14 +192,11 @@ export function App() {
 
       {!doc ? (
         <Landing
-          saved={saved.filter((p) => !SAMPLES.some((s) => s.id === p.id))}
           busy={busy}
           error={error}
           connected={!!writer}
-          onSample={openSample}
-          onFile={(f) => void load(crypto.randomUUID(), f.name.replace(/\.pdf$/i, ''), () => f.arrayBuffer())}
-          onOpen={show}
-          onDelete={(id) => void deletePolicy(id).then(refresh)}
+          onSample={(s) => void load(s)}
+          onFile={(f) => void load(f)}
         />
       ) : (
         <main className="desk">
@@ -239,15 +247,21 @@ export function App() {
                   policy={doc.policy}
                   startsOn={doc.startsOn ?? ''}
                   selected={selected}
-                  onStart={(startsOn) => {
-                    const next = { ...doc, startsOn };
-                    setDoc(next);
-                    void store(next);
-                  }}
+                  onStart={(startsOn) => setDoc({ ...doc, startsOn })}
                   onSelect={select}
                 />
               )}
-              {tab === 'proof' && <Proof index={index} sample={sample?.id} />}
+              {tab === 'compare' && (
+                <Compare
+                  index={index}
+                  sample={sample}
+                  value={comparison}
+                  onChange={setComparison}
+                  onSelect={select}
+                  load={async (source) => indexOf((await open(source)).policy)}
+                />
+              )}
+              {tab === 'proof' && <Proof index={index} sample={sample && sample.id !== 'essential' ? sample.id : undefined} />}
             </div>
           </div>
           <aside className={paneOpen ? 'source open' : 'source'} aria-label="The policy">
@@ -257,10 +271,14 @@ export function App() {
           </aside>
         </main>
       )}
-      {connecting && <ConnectDialog connected={!!writer} onSave={(key) => setWriter(saveKey(key))} onClose={() => setConnecting(false)} />}
+      {connecting && <ConnectDialog connected={!!writer} onSave={(key) => setWriter(key ? { via: 'key', key } : undefined)} onClose={() => setConnecting(false)} />}
     </div>
   );
 }
+
+const Mark = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.5" cy="13.5" r="9" /><path d="M20.5 20.5 28 28M9.5 11.5h8M9.5 15.5h5" /></svg>
+);
 
 function Reading({ progress, total }: { progress: Progress; total: number }) {
   const loading = progress.step === 'load';

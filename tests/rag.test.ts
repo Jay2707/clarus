@@ -4,10 +4,12 @@ import fixture from './minilm.fixture.json';
 import golden from '../evals/golden.json';
 import { loadEmbedder, loadPolicy } from '../evals/load';
 import { buildPrompt, checkPoints, newFigures, type Answer } from '../src/rag/answer';
+import { TOPICS } from '../src/app/samples';
 import { classify } from '../src/rag/classify';
 import { WordPiece, type Embed } from '../src/rag/embed';
 import { figures, opensOn, waits } from '../src/rag/figures';
 import { parsePages, pointers } from '../src/rag/parse';
+import { redact } from '../src/rag/redact';
 import { buildIndex, passage, search, type Index } from '../src/rag/retrieve';
 import { score } from '../src/rag/score';
 
@@ -16,7 +18,7 @@ const index: Record<string, Index> = {};
 
 beforeAll(async () => {
   embed = await loadEmbedder();
-  for (const name of ['health', 'travel']) {
+  for (const name of ['health', 'essential', 'travel']) {
     const policy = await loadPolicy(name);
     index[name] = buildIndex(policy, await embed(policy.clauses.map(passage)));
   }
@@ -36,7 +38,7 @@ describe('embedding', () => {
 });
 
 describe('parsing', () => {
-  it.each(['health', 'travel'])('recovers every clause of the %s PDF word for word', (name) => {
+  it.each(['health', 'essential', 'travel'])('recovers every clause of the %s PDF word for word', (name) => {
     const source = readFileSync(`scripts/policies/${name}.txt`, 'utf8').matchAll(/^(\d+\.\d+) (.+?) \| (.+)$/gm);
     const { clauses } = index[name].policy;
     for (const [, id, title, text] of source) {
@@ -187,5 +189,32 @@ describe('answer checks', () => {
     const { hits } = await ask('health', 'Is a root canal covered?');
     const { user } = buildPrompt('question', 'Is a root canal covered?', hits);
     expect(user.match(/<clause /g)).toHaveLength(hits.length);
+  });
+});
+
+describe('redaction', () => {
+  it('masks identifiers and keeps the amounts, dates and clause numbers an answer needs', () => {
+    expect(redact('Policy HG/2023/0045812, PAN ABCDE1234F, call +91 98765 43210 or a.b@mail.co.in, Aadhaar 1234 5678 9012')).toBe(
+      'Policy [number], PAN [number], call [number] or [email], Aadhaar [number]',
+    );
+    const kept = 'Clause 6.3(a): ₹5,00,000 or Rs100000 from 2026-03-04, 24 months, 01/04/2025 to 2027.';
+    expect(redact(kept)).toBe(kept);
+  });
+
+  it('applies to everything sent to Claude', () => {
+    expect(buildPrompt('rejection', 'Claim CLM-2026-88123 is rejected', []).user).toContain('Claim [number] is rejected');
+  });
+});
+
+describe('comparison', () => {
+  it('finds the clause that decides each topic in both health policies', async () => {
+    const need: Record<string, [string, string]> = {
+      'Room rent': ['5.1', '4.1'], 'Existing illness': ['6.2', '5.2'], 'Cataract surgery': ['5.2', '4.2'], 'Knee replacement': ['5.3', '4.6'],
+      'Having a baby': ['5.5', '6.1'], 'Your share': ['5.7', '4.3'], 'Ambulance': ['5.4', '4.4'],
+    };
+    for (const { name, q } of TOPICS) {
+      const found = await Promise.all((['health', 'essential'] as const).map((p) => ask(p, q)));
+      found.forEach(({ hits }, i) => expect(hits.filter((h) => h.likely).map((h) => h.clause.id), name).toContain(need[name][i]));
+    }
   });
 });

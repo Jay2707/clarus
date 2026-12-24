@@ -3,12 +3,15 @@ import { checkPoints, newFigures, type Answer, type Check, type Task } from '../
 import type { Search } from '../rag/retrieve';
 import type { Policy } from '../rag/types';
 import { Entry, KIND, reason, side } from './bits';
+import { toNode, Trace } from './Trace';
 
 export interface Result {
   id: number;
   task: Task;
   input: string;
   search: Search;
+  /** Time to search the index, without embedding the question. */
+  ms: number;
   writing: boolean;
   answer?: Answer;
   error?: string;
@@ -160,8 +163,13 @@ function Findings({ result, policy, connected, selected, onSelect, onConnect, on
       {rest.length > 0 && <section><h3>Definitions and other terms</h3>{list(rest)}</section>}
       {distant.length > 0 && <details><summary>{distant.length} weaker {distant.length === 1 ? 'match' : 'matches'} that may also matter</summary>{list(distant)}</details>}
 
+      <section>
+        <h3>How these clauses were found</h3>
+        <Trace question={result.input} nodes={hits.map(toNode)} selected={selected} onSelect={onSelect} />
+        <p className="quiet">{policy.clauses.length} clauses searched in {result.ms < 1 ? 'under 1' : Math.round(result.ms)} ms on this device.</p>
+      </section>
       <details>
-        <summary>How these clauses were found</summary>
+        <summary>Scores</summary>
         <div className="scroll">
           <table>
             <thead><tr><th scope="col">Clause</th><th scope="col">Type</th><th scope="col">Why it is here</th><th scope="col">Meaning</th><th scope="col">Words</th></tr></thead>

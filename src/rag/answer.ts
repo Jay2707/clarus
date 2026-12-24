@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { redact } from './redact';
 import type { Hit } from './types';
 
 export type Task = 'question' | 'rejection';
@@ -35,7 +36,7 @@ export function buildPrompt(task: Task, input: string, hits: Hit[]) {
     .map(({ clause: c }) => `<clause number="${c.id}" heading="${c.section}">\n${[c.title, c.lead, c.text].filter(Boolean).join('\n')}\n</clause>`)
     .join('\n');
   const tag = task === 'question' ? 'question' : 'rejection_letter';
-  return { system: `${COMMON}\n${TASKS[task]}`, user: `<clauses>\n${clauses}\n</clauses>\n\n<${tag}>\n${input}\n</${tag}>` };
+  return { system: `${COMMON}\n${TASKS[task]}`, user: redact(`<clauses>\n${clauses}\n</clauses>\n\n<${tag}>\n${input}\n</${tag}>`) };
 }
 
 export type Check = 'ok' | 'no-clause' | 'no-quote' | 'new-figure';

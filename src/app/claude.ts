@@ -1,7 +1,7 @@
 import { Answer, buildPrompt, type Task } from '../rag/answer';
 import type { Hit } from '../rag/types';
 
-/** The page's own Claude access when Proviso is opened as a claude.ai artifact. */
+/** The page's own Claude access when Clarix is opened as a claude.ai artifact. */
 type Sample = { json(prompt: string, options: { signal: AbortSignal }): Promise<unknown> };
 declare global {
   interface Window {
@@ -9,33 +9,12 @@ declare global {
   }
 }
 
+/** A key is held in memory only: gone on reload, and sent only to api.anthropic.com. */
 export type Writer = { via: 'claude.ai'; sample: Sample } | { via: 'key'; key: string };
-
-const KEY = 'proviso-key';
 
 export async function hostedWriter(): Promise<Writer | undefined> {
   const sample = await window.claude?.use?.('sample').catch(() => null);
   return sample ? { via: 'claude.ai', sample } : undefined;
-}
-
-/** The key lives in sessionStorage: gone when the tab closes, and sent only to api.anthropic.com. */
-export function savedKey(): Writer | undefined {
-  try {
-    const key = sessionStorage.getItem(KEY);
-    return key ? { via: 'key', key } : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-export function saveKey(key: string): Writer | undefined {
-  try {
-    if (key) sessionStorage.setItem(KEY, key);
-    else sessionStorage.removeItem(KEY);
-  } catch {
-    // Storage is blocked. The key still works until the page reloads.
-  }
-  return key ? { via: 'key', key } : undefined;
 }
 
 export async function write(writer: Writer, task: Task, input: string, hits: Hit[], signal: AbortSignal): Promise<Answer> {

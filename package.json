@@ -1,5 +1,5 @@
 {
-  "name": "proviso",
+  "name": "clarix",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,13 +10,14 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "samples": "node scripts/make-samples.mjs",
     "eval": "vite-node evals/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
-    "@fontsource-variable/libre-franklin": "^5.3.1",
-    "@fontsource/courier-prime": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
@@ -24,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

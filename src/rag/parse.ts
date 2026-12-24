@@ -328,7 +328,7 @@ export function parsePages(pages: PageText[], fallbackTitle: string): Policy {
     .flatMap((page, i) => readingOrder(page, pages[i].width))
     .filter((l) => !/\.{5,}|(?:\. ){4,}/.test(l.text)); // contents pages
   if (lines.reduce((n, l) => n + l.text.length, 0) < 200) {
-    throw new Error('This PDF has no readable text. It is probably a scan, and Proviso cannot read scans yet.');
+    throw new Error('This PDF has no readable text. It is probably a scan, and Clarix cannot read scans yet.');
   }
   // The body size is the height most characters are set in.
   const heights = new Map<number, number>();

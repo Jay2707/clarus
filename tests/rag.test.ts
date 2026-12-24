@@ -12,6 +12,8 @@ import { parsePages, pointers } from '../src/rag/parse';
 import { redact } from '../src/rag/redact';
 import { buildIndex, passage, search, type Index } from '../src/rag/retrieve';
 import { score } from '../src/rag/score';
+import { side } from '../src/ui/bits';
+import { CLAUSES } from '../src/ui/Landing';
 
 let embed: Embed;
 const index: Record<string, Index> = {};
@@ -34,6 +36,12 @@ describe('embedding', () => {
       expect(tokenizer.encode(f.text)).toEqual(f.ids);
       f.vec.forEach((x, d) => expect(vectors[i][d]).toBeCloseTo(x, 1));
     });
+  });
+});
+
+describe('home page', () => {
+  it('draws the clauses of the sample health policy as they are', () => {
+    expect(CLAUSES).toBe(index.health.policy.clauses.map((c) => side(c.kind)[0]).join(''));
   });
 });
 

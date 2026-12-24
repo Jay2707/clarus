@@ -77,11 +77,27 @@ test('explains a file it cannot read', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('not a PDF');
 });
 
+test('home page graphics appear on the way down, and the keyboard can get back to the top', async ({ page }) => {
+  await page.goto('/');
+  const graphics = page.locator('.play');
+  await expect(graphics).toHaveCount(3);
+  for (const graphic of await graphics.all()) {
+    await graphic.scrollIntoViewIfNeeded();
+    await expect(graphic).toHaveClass(/seen/);
+  }
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+  await page.getByRole('button', { name: 'Read my policy' }).focus();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
 test('fits a phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.goto('/');
   await fits();
+  expect((await page.locator('.form').boundingBox())!.width).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Health policy', exact: true }).click();
   await ask(page, 'Is a root canal covered?');
   for (const tab of ['Ask', 'Catches', 'Compare', 'Proof']) {

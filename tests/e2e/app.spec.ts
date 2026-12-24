@@ -90,6 +90,11 @@ test('home page graphics appear on the way down, and the keyboard can get back t
   await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
   await page.getByRole('button', { name: 'Read my policy' }).focus();
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await page.getByRole('button', { name: 'Health policy', exact: true }).click();
+  await page.waitForFunction(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').transform !== 'none', null, { timeout: 5000 });
+  await page.getByRole('tab', { name: 'Proof' }).click();
+  await page.getByRole('button', { name: 'Clarus, home' }).click();
+  await expect(page.getByRole('button', { name: 'Read my policy' })).toBeVisible();
 });
 
 test('fits a phone without sideways scrolling', async ({ page }) => {

@@ -145,6 +145,37 @@ footer > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1f
 footer p { color: #cfdfe3; }
 footer .small { font-size: .875rem; color: #bfd3d8; border-top: 1px solid rgb(255 255 255 / .18); padding-top: 18px; margin-top: 12px; }
 
+/* Sections: each rises into place while the one it covers fades back. Tied to the scroll, so it runs both ways. */
+@supports (timeline-scope: --a) {
+  .landing { timeline-scope: --two, --three, --four, --five; }
+  .band { overflow: clip; }
+  .band:nth-child(2) { view-timeline-name: --two; --own: --two; --next: --three; }
+  .band:nth-child(3) { view-timeline-name: --three; --own: --three; --next: --four; }
+  .band:nth-child(4) { view-timeline-name: --four; --own: --four; }
+  .band:nth-child(5) { view-timeline-name: --five; --own: --five; }
+  .hero { --next: --two; }
+  .band + .band > * { animation: rise linear both; animation-timeline: var(--own); animation-range: entry 0% entry 100%; }
+  .band > :nth-child(2) { --lag: 70px; }
+  .band > :nth-child(3) { --lag: 110px; }
+  @media (min-width: 56.3em) and (min-height: 43em) {
+    .hero > * { animation: recede linear both; animation-timeline: var(--next); animation-range: entry 15% entry 100%; }
+    .band:nth-child(2) > *, .band:nth-child(3) > * { animation: rise linear both, recede linear both; animation-timeline: var(--own), var(--next); animation-range: entry 0% entry 100%, entry 15% entry 100%; }
+  }
+}
+@keyframes rise { from { translate: 0 var(--lag, 36px); } }
+@keyframes recede { to { opacity: .12; scale: .94; } }
+
+/* Pages: the policy is a sheet laid over the home page, and lifted off again on the way back */
+header { view-transition-name: top; }
+::view-transition { background: var(--brand); }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; animation-duration: .55s; animation-timing-function: cubic-bezier(.3, .7, .1, 1); animation-fill-mode: both; transform-origin: top; }
+[data-turn='policy']::view-transition-old(root) { animation-name: under; }
+[data-turn='policy']::view-transition-new(root) { animation-name: lay; }
+[data-turn='home']::view-transition-old(root) { z-index: 1; animation-name: lay; animation-direction: reverse; animation-timing-function: cubic-bezier(.9, 0, .7, .3); }
+[data-turn='home']::view-transition-new(root) { animation-name: under; animation-direction: reverse; }
+@keyframes lay { from { transform: translateY(100%); } }
+@keyframes under { to { transform: scale(.95); opacity: .35; } }
+
 /* Workspace */
 .app.working { height: 100%; }
 .desk { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 46%); border-top: 1px solid var(--rule); }
@@ -155,13 +186,15 @@ nav { position: sticky; top: 0; z-index: 5; display: flex; gap: 28px; background
 nav button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; margin-bottom: -1px; padding: 8px 0; color: var(--soft); }
 nav button:hover:not(:disabled) { background: none; color: var(--ink); }
 nav button[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--give); }
-.panel { display: grid; gap: 36px; padding: 24px clamp(16px, 3vw, 32px) 64px; max-width: 860px; }
+.panel { animation: panel .35s cubic-bezier(.2, .8, .2, 1); display: grid; gap: 36px; padding: 24px clamp(16px, 3vw, 32px) 64px; max-width: 860px; }
 .panel > section, .findings, .group { display: grid; gap: 14px; }
 .reading { display: grid; gap: 6px; padding: 14px clamp(16px, 3vw, 32px) 0; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 progress { appearance: none; width: 100%; height: 6px; border: 0; background: var(--sheet); }
 progress::-webkit-progress-bar { background: var(--sheet); }
 progress::-webkit-progress-value { background: var(--give); }
 progress::-moz-progress-bar { background: var(--give); }
+
+@keyframes panel { from { opacity: 0; translate: calc(var(--slide) * 36px) 0; } }
 
 /* Ask */
 .modes { display: flex; flex-wrap: wrap; gap: 0 20px; margin-bottom: 10px; }
@@ -296,7 +329,7 @@ dialog form { display: grid; gap: 14px; }
   .band.hero, .proof, footer > div { grid-template-columns: minmax(0, 1fr); }
   .app.working { height: auto; }
   .desk { display: block; }
-  .work { overflow: visible; }
+  .work { overflow: visible; overflow-x: clip; }
   .source { position: fixed; inset: 0; z-index: 20; border: 0; visibility: hidden; transform: translateY(24px); opacity: 0; transition: .2s; }
   .source.open { visibility: visible; transform: none; opacity: 1; }
   .close-pane { display: block; border-radius: 0; border-width: 0 0 1px; background: var(--ground); }

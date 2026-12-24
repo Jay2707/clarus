@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import { hostedWriter, write, type Writer } from './app/claude';
 import { embed, MODEL_BYTES, type Progress } from './app/embedder';
 import { openPdf } from './app/pdf';
@@ -51,6 +52,14 @@ async function open(source: Sample | File): Promise<Doc> {
   }
 }
 
+/** Slides the policy up over the home page, or away again. Browsers without view transitions just switch. */
+function turn(to: 'policy' | 'home', update: () => void) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update();
+  document.documentElement.dataset.turn = to;
+  // The browser skips the animation, but still updates, when the tab is hidden.
+  document.startViewTransition(() => flushSync(update)).ready.catch(() => {});
+}
+
 const indexOf = async (policy: Policy, onProgress?: (p: Progress) => void) => buildIndex(policy, await embed(policy.clauses.map(passage), onProgress));
 
 /** A letter is mostly courtesy. Averaging the sentences that carry content keeps the reason in view. */
@@ -67,6 +76,7 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [tab, setTab] = useState<Tab>('ask');
+  const [slide, setSlide] = useState(0);
   const [results, setResults] = useState<Result[]>([]);
   const [currentId, setCurrentId] = useState<number>();
   const [selected, setSelected] = useState<string>();
@@ -100,6 +110,7 @@ export function App() {
 
   const show = (d: Doc) => {
     openId.current = d.id;
+    setSlide(0);
     setDoc(d);
     setIndex(undefined);
     setProgress(undefined);
@@ -116,7 +127,8 @@ export function App() {
     setBusy(true);
     setError(undefined);
     try {
-      show(await open(source));
+      const opened = await open(source);
+      turn('policy', () => show(opened));
     } catch (e) {
       setError(message(e));
     } finally {
@@ -127,12 +139,20 @@ export function App() {
   const close = () => {
     abort.current?.abort();
     openId.current = undefined;
-    setDoc(undefined);
-    setResults([]);
-    setIndex(undefined);
-    setProgress(undefined);
-    setComparison(undefined);
-    setError(undefined);
+    turn('home', () => {
+      setDoc(undefined);
+      setResults([]);
+      setIndex(undefined);
+      setProgress(undefined);
+      setComparison(undefined);
+      setError(undefined);
+    });
+  };
+
+  const go = (next: Tab) => {
+    const at = (id: Tab) => TABS.findIndex(([t]) => t === id);
+    setSlide(Math.sign(at(next) - at(tab)));
+    setTab(next);
   };
 
   const patch = (id: number, change: Partial<Result>) => setResults((all) => all.map((r) => (r.id === id ? { ...r, ...change } : r)));
@@ -181,7 +201,7 @@ export function App() {
   return (
     <div className={doc ? 'app working' : 'app'}>
       <header>
-        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home">CLARUS</button>
+        <button type="button" className="wordmark" onClick={() => (doc ? close() : scrollTo({ top: 0 }))} aria-label="Clarus, home">CLARUS</button>
         {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
         {writer?.via !== 'claude.ai' && (
@@ -211,19 +231,19 @@ export function App() {
                   aria-selected={tab === id}
                   aria-controls="panel"
                   tabIndex={tab === id ? 0 : -1}
-                  onClick={() => setTab(id)}
+                  onClick={() => go(id)}
                   onKeyDown={(e) => {
                     const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
                     if (!step) return;
                     const [next] = TABS[(i + step + TABS.length) % TABS.length];
-                    setTab(next);
+                    go(next);
                     document.getElementById(`tab-${next}`)?.focus();
                   }}
                 >{label}</button>
               ))}
             </nav>
             {progress && <Reading progress={progress} total={doc.policy.clauses.length} />}
-            <div id="panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel">
+            <div key={tab} id="panel" style={{ '--slide': slide } as CSSProperties} role="tabpanel" aria-labelledby={`tab-${tab}`} className="panel">
               {tab === 'ask' && (
                 <Ask
                   policy={doc.policy}

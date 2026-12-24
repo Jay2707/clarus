@@ -79,7 +79,6 @@ header .plain:hover:not(:disabled) { text-decoration: underline; }
 @media (min-width: 56.3em) and (min-height: 43em) {
   .band { position: sticky; top: 0; min-height: min(100vh, 900px); }
   .band.hero { min-height: min(100vh - 64px, 836px); }
-  footer.band { min-height: 0; }
 }
 .band { padding: clamp(48px, 7vw, 104px) max(clamp(16px, 4vw, 48px), (100vw - 1200px) / 2); display: grid; gap: 20px; }
 h1, .band h2 { font-family: var(--cut); font-weight: 400; text-wrap: balance; }
@@ -151,7 +150,7 @@ footer .small { font-size: .875rem; color: #bfd3d8; border-top: 1px solid rgb(25
   .band { overflow: clip; }
   .band:nth-child(2) { view-timeline-name: --two; --own: --two; --next: --three; }
   .band:nth-child(3) { view-timeline-name: --three; --own: --three; --next: --four; }
-  .band:nth-child(4) { view-timeline-name: --four; --own: --four; }
+  .band:nth-child(4) { view-timeline-name: --four; --own: --four; --next: --five; }
   .band:nth-child(5) { view-timeline-name: --five; --own: --five; }
   .hero { --next: --two; }
   .band + .band > * { animation: rise linear both; animation-timeline: var(--own); animation-range: entry 0% entry 100%; }
@@ -159,8 +158,13 @@ footer .small { font-size: .875rem; color: #bfd3d8; border-top: 1px solid rgb(25
   .band > :nth-child(3) { --lag: 110px; }
   @media (min-width: 56.3em) and (min-height: 43em) {
     .hero > * { animation: recede linear both; animation-timeline: var(--next); animation-range: entry 15% entry 100%; }
-    .band:nth-child(2) > *, .band:nth-child(3) > * { animation: rise linear both, recede linear both; animation-timeline: var(--own), var(--next); animation-range: entry 0% entry 100%, entry 15% entry 100%; }
+    .band:nth-child(n + 2):nth-child(-n + 4) > * { animation: rise linear both, recede linear both; animation-timeline: var(--own), var(--next); animation-range: entry 0% entry 100%, entry 15% entry 100%; }
   }
+}
+/* Where sections do not stack, the scroll settles on the start of one when it stops nearby. */
+@media (max-width: 56.29em) {
+  html:has(.landing) { scroll-snap-type: y proximity; }
+  .band + .band { scroll-snap-align: start; }
 }
 @keyframes rise { from { translate: 0 var(--lag, 36px); } }
 @keyframes recede { to { opacity: .12; scale: .94; } }

@@ -97,6 +97,24 @@ test('home page graphics appear on the way down, and the keyboard can get back t
   await expect(page.getByRole('button', { name: 'Read my policy' })).toBeVisible();
 });
 
+test('one scroll or key press slides exactly one section', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/');
+  const at = () => page.evaluate(() => scrollY);
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 100);
+  await page.mouse.wheel(0, 60); // the trackpad's tail
+  await expect.poll(at).toBe(800);
+  await page.waitForTimeout(300);
+  expect(await at()).toBe(800);
+  await page.keyboard.press('PageDown');
+  await expect.poll(at).toBe(1600);
+  await page.mouse.wheel(0, -100);
+  await expect.poll(at).toBe(800);
+  await page.keyboard.press('ArrowUp');
+  await expect.poll(at).toBe(0);
+});
+
 test('fits a phone without sideways scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

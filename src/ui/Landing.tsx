@@ -47,6 +47,59 @@ const RESULTS: [string, number][] = [
   ['Clarus, following the links', pct(scores[3].complete)],
 ];
 
+/** One scroll or key press slides exactly one section into place. Where sections do not stack, scrolling is left alone. */
+function slidePages(page: HTMLElement) {
+  let frame = 0;
+  let sliding = false;
+  let last = { at: 0, size: 0 };
+
+  const stacked = () => getComputedStyle(page.firstElementChild!).position === 'sticky' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const slide = (e: Event, down: boolean) => {
+    const bands = [...page.querySelectorAll<HTMLElement>('.band')];
+    if (!stacked()) return;
+    e.preventDefault();
+    if (sliding) return;
+    // A stuck section reports where it is stuck, so add up heights instead.
+    const end = document.documentElement.scrollHeight - innerHeight;
+    let top = page.offsetTop;
+    const stops = bands.map((_, i) => (i ? Math.min((top += bands[i - 1].offsetHeight), end) : 0));
+    const from = scrollY;
+    const to = down ? stops.find((y) => y > from + 2) : stops.findLast((y) => y < from - 2);
+    if (to === undefined) return;
+    sliding = true;
+    const start = performance.now();
+    const step = (now: number) => {
+      const t = Math.min(Math.max(now - start, 0) / 800, 1);
+      scrollTo(0, from + (to - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2));
+      if (t < 1) frame = requestAnimationFrame(step);
+      else sliding = false;
+    };
+    frame = requestAnimationFrame(step);
+  };
+
+  const wheel = (e: WheelEvent) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY) || (e.target as Element).closest('dialog')) return;
+    // A trackpad keeps sending ever smaller events after the fingers lift. Those belong to the slide already made.
+    const size = Math.abs(e.deltaY);
+    const fresh = e.timeStamp - last.at > 120 || size > last.size + 4;
+    last = { at: e.timeStamp, size };
+    if (fresh) slide(e, e.deltaY > 0);
+    else if (stacked()) e.preventDefault();
+  };
+  const key = (e: KeyboardEvent) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as Element).closest('dialog')) return;
+    if (['ArrowDown', 'PageDown'].includes(e.key)) slide(e, true);
+    if (['ArrowUp', 'PageUp'].includes(e.key)) slide(e, false);
+  };
+  addEventListener('wheel', wheel, { passive: false });
+  addEventListener('keydown', key);
+  return () => {
+    cancelAnimationFrame(frame);
+    removeEventListener('wheel', wheel);
+    removeEventListener('keydown', key);
+  };
+}
+
 export function Landing({ busy, error, connected, onSample, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
@@ -59,6 +112,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
     page.current?.querySelectorAll('.play').forEach((el) => seen.observe(el));
     return () => seen.disconnect();
   }, []);
+  useEffect(() => slidePages(page.current!), []);
   // Later sections slide over this one, so a control reached with the keyboard could be hidden under them.
   const uncover = (e: FocusEvent<HTMLElement>) => {
     if (e.target.matches(':focus-visible') && getComputedStyle(e.currentTarget).position === 'sticky') scrollTo(0, 0);

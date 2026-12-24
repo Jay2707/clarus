@@ -2,6 +2,8 @@
 
 Ask your insurance policy a question. Clarus finds the clause that pays, then the limits, waiting periods and exclusions that cut it down, and highlights each one on the PDF page.
 
+**[Try it live](https://jay2707.github.io/clarus/)**. It comes with sample policies, and your PDF is never uploaded.
+
 ![The Clarus home page. A policy stands open in 3D, with one sheet of paper for each of its clauses](docs/home.webp)
 
 ![Asking whether a cataract operation is covered in the first year](docs/answer.png)

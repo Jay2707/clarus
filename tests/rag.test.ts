@@ -12,8 +12,8 @@ import { parsePages, pointers } from '../src/rag/parse';
 import { redact } from '../src/rag/redact';
 import { buildIndex, passage, search, type Index } from '../src/rag/retrieve';
 import { score } from '../src/rag/score';
-import { side } from '../src/ui/bits';
-import { CHAPTERS, CLAUSES, TERMS, WAITS } from '../src/app/home';
+import { heading } from '../src/ui/bits';
+import { TERMS, WAITS } from '../src/app/home';
 import { SAMPLES } from '../src/app/samples';
 
 let embed: Embed;
@@ -41,10 +41,10 @@ describe('embedding', () => {
 });
 
 describe('home page', () => {
-  it('draws the clauses of the sample health policy as they are', () => {
-    expect(CLAUSES).toBe(index.health.policy.clauses.map((c) => side(c.kind)[0]).join(''));
-    const sizes = Object.values(Object.groupBy(index.health.policy.clauses, (c) => c.id.replace('p1-1', '9').split('.')[0])).map((c) => c!.length);
-    expect(CHAPTERS.map(([, size]) => size)).toEqual(sizes);
+  // After changing the sample or the parser, `npx vitest run -u` writes the file again.
+  it('flies the clauses of the sample health policy as they are', async () => {
+    const sheets = index.health.policy.clauses.map((c) => ({ id: c.id, kind: c.kind, title: heading(c), text: [c.lead, c.text].filter(Boolean).join(' ') }));
+    await expect(JSON.stringify(sheets, null, 1)).toMatchFileSnapshot('../src/app/clauses.json');
   });
   it('quotes the waiting periods, terms and letter as the samples have them', () => {
     const real = waits(index.health.policy);

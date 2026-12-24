@@ -1,0 +1,482 @@
+[
+ {
+  "id": "p1-1",
+  "kind": "info",
+  "title": "Shield Gold Health Policy",
+  "text": "Kestrel & Vane Health Insurance. Policy wording. Family floater, sum insured ₹5,00,000"
+ },
+ {
+  "id": "1.1",
+  "kind": "info",
+  "title": "The contract",
+  "text": "This policy is a contract between You and Us. It is made up of this wording, the Schedule, and any endorsement We issue. Where the Schedule and this wording disagree, the Schedule applies."
+ },
+ {
+  "id": "1.2",
+  "kind": "limit",
+  "title": "What We promise",
+  "text": "If an Insured Person falls ill or is injured during the Policy Period and needs Hospitalisation, We will pay the Reasonable and Customary Charges for that treatment, up to the Sum Insured, subject to the limits in Section 5, the waiting periods in Section 6 and the exclusions in Section 7."
+ },
+ {
+  "id": "1.3",
+  "kind": "info",
+  "title": "Family floater",
+  "text": "The Sum Insured is shared by every Insured Person named in the Schedule. A claim by one person reduces the amount left for the others until the next renewal."
+ },
+ {
+  "id": "2.1",
+  "kind": "definition",
+  "title": "Accident",
+  "text": "“Accident” means a sudden, unforeseen and involuntary event caused by external, visible and violent means."
+ },
+ {
+  "id": "2.2",
+  "kind": "definition",
+  "title": "AYUSH treatment",
+  "text": "“AYUSH Treatment” means treatment given under the Ayurveda, Yoga and Naturopathy, Unani, Siddha or Homeopathy systems of medicine."
+ },
+ {
+  "id": "2.3",
+  "kind": "definition",
+  "title": "Day care treatment",
+  "text": "“Day Care Treatment” means a procedure carried out under general or local anaesthesia in a Hospital or day care centre in less than 24 hours because of technological advancement, and which would otherwise have needed Hospitalisation of more than 24 hours."
+ },
+ {
+  "id": "2.4",
+  "kind": "definition",
+  "title": "Hospital",
+  "text": "“Hospital” means an institution with at least 15 in-patient beds (10 in towns with a population below ten lakh), qualified nursing staff on duty round the clock, a fully equipped operation theatre of its own, and daily records of patients."
+ },
+ {
+  "id": "2.5",
+  "kind": "definition",
+  "title": "Hospitalisation",
+  "text": "“Hospitalisation” means admission as an in-patient in a Hospital for at least 24 consecutive hours, except for Day Care Treatment."
+ },
+ {
+  "id": "2.6",
+  "kind": "definition",
+  "title": "Network provider",
+  "text": "“Network Provider” means a Hospital that We have empanelled to provide cashless treatment. The current list is on Our website."
+ },
+ {
+  "id": "2.7",
+  "kind": "definition",
+  "title": "Pre-existing disease",
+  "text": "“Pre-Existing Disease” means any condition, ailment, injury or disease that was diagnosed by a physician, or for which medical advice or treatment was recommended or received, within 36 months before the first policy was issued by Us."
+ },
+ {
+  "id": "2.8",
+  "kind": "definition",
+  "title": "Reasonable and customary charges",
+  "text": "“Reasonable and Customary Charges” means the charges that are the standard charges of the specific provider and consistent with prevailing charges in the geographical area for identical or similar services."
+ },
+ {
+  "id": "2.9",
+  "kind": "definition",
+  "title": "Associated medical expenses",
+  "text": "“Associated Medical Expenses” means doctor’s fees, nursing charges, operation theatre charges and procedure charges that vary with the category of room chosen. It does not include the cost of pharmacy, consumables, implants, medical devices or diagnostics."
+ },
+ {
+  "id": "2.10",
+  "kind": "definition",
+  "title": "Grace period",
+  "text": "“Grace Period” means the 30 days immediately following the premium due date during which a payment can be made to renew the policy without losing continuity benefits."
+ },
+ {
+  "id": "3.1",
+  "kind": "grant",
+  "title": "In-patient care",
+  "text": "We will pay for room rent, nursing, intensive care, doctors’ fees, anaesthesia, blood, oxygen, operation theatre charges, medicines and diagnostic tests during Hospitalisation. Room charges are subject to clause 5.1."
+ },
+ {
+  "id": "3.2",
+  "kind": "grant",
+  "title": "Before you are admitted",
+  "text": "We will pay for medical expenses incurred in the 30 days before Hospitalisation, provided they relate to the same condition and We have accepted the in-patient claim."
+ },
+ {
+  "id": "3.3",
+  "kind": "grant",
+  "title": "After you are discharged",
+  "text": "We will pay for medical expenses incurred in the 60 days after discharge, including physiotherapy prescribed by the treating doctor, provided We have accepted the in-patient claim."
+ },
+ {
+  "id": "3.4",
+  "kind": "grant",
+  "title": "Day care procedures",
+  "text": "We will pay for Day Care Treatment, including dialysis, chemotherapy, radiotherapy, lithotripsy and cataract surgery. Treatment normally taken in an out-patient department is not included."
+ },
+ {
+  "id": "3.5",
+  "kind": "grant",
+  "title": "Treatment at home",
+  "text": "We will pay for treatment taken at home for more than three consecutive days, when the patient cannot be moved to a Hospital or when no Hospital bed is available, as certified in writing by the treating doctor."
+ },
+ {
+  "id": "3.6",
+  "kind": "grant",
+  "title": "Ambulance",
+  "text": "We will pay for transfer by road ambulance to the nearest Hospital in an emergency, up to the limit in clause 5.4."
+ },
+ {
+  "id": "3.7",
+  "kind": "grant",
+  "title": "AYUSH",
+  "text": "We will pay for in-patient AYUSH Treatment in a government-recognised AYUSH hospital, up to the Sum Insured."
+ },
+ {
+  "id": "3.8",
+  "kind": "grant",
+  "title": "Organ donor",
+  "text": "We will pay the hospital expenses of the person donating an organ to an Insured Person for harvesting that organ. We will not pay for the donor’s screening, or for any complication the donor suffers after the harvesting."
+ },
+ {
+  "id": "3.9",
+  "kind": "grant",
+  "title": "Maternity",
+  "text": "We will pay for the delivery of a child, including caesarean section and medically necessary termination, for up to two living children. See clause 5.5 for the limit and clause 6.5 for the waiting period."
+ },
+ {
+  "id": "3.10",
+  "kind": "grant",
+  "title": "Newborn baby",
+  "text": "We will pay for the medical expenses of a newborn from birth until day 90, within the maternity limit, provided the maternity claim was accepted. After day 90 the baby is covered only if added to the policy and the premium is paid."
+ },
+ {
+  "id": "3.11",
+  "kind": "grant",
+  "title": "Mental illness",
+  "text": "We will pay for Hospitalisation for mental illness, including depression, on the same terms as physical illness. Out-patient counselling and therapy sessions are not included."
+ },
+ {
+  "id": "3.12",
+  "kind": "grant",
+  "title": "Modern treatments",
+  "text": "We will pay for robotic surgery, stem cell therapy for haematological conditions, immunotherapy given as an injection, deep brain stimulation and balloon sinuplasty, up to the limit in clause 5.6."
+ },
+ {
+  "id": "3.13",
+  "kind": "grant",
+  "title": "Hospital cash",
+  "text": "We will pay ₹1,000 for each completed day of Hospitalisation, from the third day onwards, for at most 10 days in a Policy Period."
+ },
+ {
+  "id": "4.1",
+  "kind": "grant",
+  "title": "Cumulative bonus",
+  "text": "For every claim-free year We will increase the Sum Insured by 10%, up to a maximum of 50%. If a claim is made, the bonus is reduced by 10% at the next renewal."
+ },
+ {
+  "id": "4.2",
+  "kind": "grant",
+  "title": "Restoration of sum insured",
+  "text": "If the Sum Insured is used up during the Policy Period, We will restore 100% of it once. The restored amount can be used only for an illness or injury unrelated to those already claimed for in the same Policy Period."
+ },
+ {
+  "id": "4.3",
+  "kind": "grant",
+  "title": "Annual health check",
+  "text": "We will pay for one preventive health check-up per adult after every two claim-free years, up to ₹2,500 per person."
+ },
+ {
+  "id": "4.4",
+  "kind": "grant",
+  "title": "Second opinion",
+  "text": "We will arrange one second medical opinion in a Policy Period for cancer, kidney failure, stroke, or major organ transplant."
+ },
+ {
+  "id": "5.1",
+  "kind": "limit",
+  "title": "Room rent limit",
+  "text": "Room rent is limited to 1% of the Sum Insured per day for a normal room and 2% per day for intensive care. If You choose a room above this limit, We will reduce the Associated Medical Expenses in the same proportion as the eligible room rent bears to the actual room rent."
+ },
+ {
+  "id": "5.2",
+  "kind": "limit",
+  "title": "Cataract limit",
+  "text": "Our payment for cataract surgery is limited to ₹40,000 per eye, including the cost of the lens."
+ },
+ {
+  "id": "5.3",
+  "kind": "limit",
+  "title": "Joint replacement limit",
+  "text": "Our payment for knee or hip replacement is limited to ₹1,50,000 per joint, including the implant."
+ },
+ {
+  "id": "5.4",
+  "kind": "limit",
+  "title": "Ambulance limit",
+  "text": "Our payment for a road ambulance is limited to ₹2,000 per Hospitalisation."
+ },
+ {
+  "id": "5.5",
+  "kind": "limit",
+  "title": "Maternity limit",
+  "text": "Our payment for a normal delivery is limited to ₹35,000 and for a caesarean section to ₹50,000, including all pre-natal and post-natal expenses."
+ },
+ {
+  "id": "5.6",
+  "kind": "limit",
+  "title": "Modern treatment limit",
+  "text": "Our payment for the treatments listed in clause 3.12 is limited to 50% of the Sum Insured in a Policy Period."
+ },
+ {
+  "id": "5.7",
+  "kind": "limit",
+  "title": "Co-payment for older members",
+  "text": "If the Insured Person was aged 61 or above when first covered, You must bear 20% of every admissible claim. We will pay the remaining 80%."
+ },
+ {
+  "id": "5.8",
+  "kind": "limit",
+  "title": "Non-network co-payment",
+  "text": "If treatment is taken in a Hospital that is not a Network Provider, You must bear an additional 10% of the admissible claim. This does not apply to emergency treatment following an Accident."
+ },
+ {
+  "id": "5.9",
+  "kind": "exclusion",
+  "title": "Consumables",
+  "text": "We will not pay for items such as gloves, masks, syringes, food for attendants, toiletries, registration charges and other items in Annexure A, even when they appear on the hospital bill."
+ },
+ {
+  "id": "6.1",
+  "kind": "wait",
+  "title": "First 30 days",
+  "text": "We will not pay for any illness that begins within the first 30 days of the first policy. This does not apply to injury caused by an Accident."
+ },
+ {
+  "id": "6.2",
+  "kind": "wait",
+  "title": "Pre-existing diseases",
+  "text": "We will not pay for treatment of a Pre-Existing Disease and its direct complications until 36 months of continuous cover have passed since the first policy. If You did not tell Us about the disease when You applied, clause 9.1 applies instead."
+ },
+ {
+  "id": "6.3(a)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: cataract and other disorders of the lens;"
+ },
+ {
+  "id": "6.3(b)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: hernia of any type;"
+ },
+ {
+  "id": "6.3(c)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: stones in the kidney, gall bladder or urinary system;"
+ },
+ {
+  "id": "6.3(d)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: benign enlargement of the prostate;"
+ },
+ {
+  "id": "6.3(e)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: sinusitis, tonsillitis and deviated nasal septum;"
+ },
+ {
+  "id": "6.3(f)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: piles, fissures and fistula;"
+ },
+ {
+  "id": "6.3(g)",
+  "kind": "wait",
+  "title": "Listed conditions",
+  "text": "We will not pay for the following until 24 months of continuous cover have passed, unless the need arises from an Accident: removal of the uterus, fibroids and endometriosis."
+ },
+ {
+  "id": "6.4",
+  "kind": "wait",
+  "title": "Joint replacement",
+  "text": "We will not pay for replacement of any joint until 36 months of continuous cover have passed, unless the need arises from an Accident."
+ },
+ {
+  "id": "6.5",
+  "kind": "wait",
+  "title": "Maternity",
+  "text": "We will not pay for any maternity or newborn expense until 24 months of continuous cover have passed for the mother."
+ },
+ {
+  "id": "6.6",
+  "kind": "wait",
+  "title": "Increase in sum insured",
+  "text": "If You increase the Sum Insured, all waiting periods start again for the amount of the increase only."
+ },
+ {
+  "id": "6.7",
+  "kind": "grant",
+  "title": "Moving from another insurer",
+  "text": "If You move to Us from another insurer without a break, We will reduce the waiting periods in this section by the time already served, up to the previous sum insured."
+ },
+ {
+  "id": "7.1",
+  "kind": "exclusion",
+  "title": "Cosmetic treatment",
+  "text": "We will not pay for cosmetic or plastic surgery to change appearance, unless it is needed for reconstruction after an Accident, burns or cancer."
+ },
+ {
+  "id": "7.2",
+  "kind": "exclusion",
+  "title": "Weight control",
+  "text": "We will not pay for surgical treatment of obesity unless the body mass index is 40 or more, or 35 or more with severe sleep apnoea, uncontrolled type 2 diabetes or coronary heart disease, and the surgery is advised by a doctor."
+ },
+ {
+  "id": "7.3",
+  "kind": "exclusion",
+  "title": "Eyesight correction",
+  "text": "We will not pay for treatment to correct refractive error of less than 7.5 dioptres, including LASIK, spectacles and contact lenses."
+ },
+ {
+  "id": "7.4",
+  "kind": "exclusion",
+  "title": "Dental treatment",
+  "text": "We will not pay for dental treatment or surgery of any kind, unless it needs Hospitalisation and is caused by an Accident to natural teeth."
+ },
+ {
+  "id": "7.5",
+  "kind": "exclusion",
+  "title": "Alcohol and substance abuse",
+  "text": "We will not pay for treatment of alcoholism, drug or substance abuse, or any injury or illness that results from it."
+ },
+ {
+  "id": "7.6",
+  "kind": "exclusion",
+  "title": "Hazardous sports",
+  "text": "We will not pay for injury from taking part as a professional in adventure sports, including para-jumping, rock climbing, mountaineering, motor racing, scuba diving and deep-sea diving."
+ },
+ {
+  "id": "7.7",
+  "kind": "exclusion",
+  "title": "Fertility treatment",
+  "text": "We will not pay for sterility and infertility treatment, including IVF, surrogacy and reversal of sterilisation."
+ },
+ {
+  "id": "7.8",
+  "kind": "exclusion",
+  "title": "Observation and rest",
+  "text": "We will not pay for admission mainly for diagnosis, evaluation or observation, or for rest cures, rehabilitation and convalescence, where no active treatment is given."
+ },
+ {
+  "id": "7.9",
+  "kind": "exclusion",
+  "title": "Unproven treatment",
+  "text": "We will not pay for treatment that lacks significant medical documentation to support its effectiveness."
+ },
+ {
+  "id": "7.10",
+  "kind": "exclusion",
+  "title": "Self-inflicted injury and crime",
+  "text": "We will not pay for intentional self-injury, or for injury while committing or attempting to commit a breach of law with criminal intent."
+ },
+ {
+  "id": "7.11",
+  "kind": "exclusion",
+  "title": "War and nuclear risk",
+  "text": "We will not pay for loss caused by war, invasion, civil war, or nuclear, chemical or biological weapons."
+ },
+ {
+  "id": "7.12",
+  "kind": "exclusion",
+  "title": "Treatment outside India",
+  "text": "We will not pay for treatment received outside India."
+ },
+ {
+  "id": "7.13",
+  "kind": "exclusion",
+  "title": "Vitamins and tonics",
+  "text": "We will not pay for vitamins, tonics and dietary supplements unless prescribed as part of Hospitalisation."
+ },
+ {
+  "id": "8.1",
+  "kind": "duty",
+  "title": "Planned treatment",
+  "text": "For planned Hospitalisation You must tell Us at least 72 hours before admission and send the pre-authorisation form through the Network Provider."
+ },
+ {
+  "id": "8.2",
+  "kind": "duty",
+  "title": "Emergencies",
+  "text": "In an emergency You must tell Us within 24 hours of admission, or before discharge if that is earlier."
+ },
+ {
+  "id": "8.3",
+  "kind": "limit",
+  "title": "Cashless treatment",
+  "text": "We will settle the bill directly with the Hospital only if it is a Network Provider and We have given pre-authorisation. A refusal of pre-authorisation is not a refusal of the claim: You may still pay and ask for reimbursement."
+ },
+ {
+  "id": "8.4",
+  "kind": "duty",
+  "title": "Reimbursement",
+  "text": "You must send the claim form, discharge summary, original bills and test reports within 30 days of discharge. We may accept late documents if You show that the delay was for reasons beyond Your control."
+ },
+ {
+  "id": "8.5",
+  "kind": "grant",
+  "title": "When We pay",
+  "text": "We will pay or reject a claim within 30 days of receiving the last necessary document. If We are late, We will pay interest at 2% above the bank rate."
+ },
+ {
+  "id": "8.6",
+  "kind": "grant",
+  "title": "If you have more than one policy",
+  "text": "If the same treatment is covered by another policy, You may choose which insurer to claim from. If the bill is more than one Sum Insured, You may claim the balance from the other insurer."
+ },
+ {
+  "id": "9.1",
+  "kind": "duty",
+  "title": "Telling Us the truth",
+  "text": "The policy will be void and all premium forfeited if You misrepresent, mis-describe or fail to disclose any material fact, including any Pre-Existing Disease, when You apply."
+ },
+ {
+  "id": "9.2",
+  "kind": "grant",
+  "title": "Contesting after five years",
+  "text": "After 60 months of continuous cover We will not contest any claim for non-disclosure or misrepresentation, except for proven fraud. This applies even where clause 9.1 would otherwise allow Us to reject a claim."
+ },
+ {
+  "id": "9.3",
+  "kind": "grant",
+  "title": "Renewal",
+  "text": "We will not refuse to renew this policy because You made a claim. If the premium is not paid by the end of the Grace Period, the policy ends and all waiting periods start again."
+ },
+ {
+  "id": "9.4",
+  "kind": "exclusion",
+  "title": "No cover in the grace period",
+  "text": "We will not pay for any illness that begins, or treatment taken, during the Grace Period if the renewal premium has not been received."
+ },
+ {
+  "id": "9.5",
+  "kind": "grant",
+  "title": "Cancellation",
+  "text": "You may cancel this policy with 15 days’ written notice. We will refund 75% of the premium if You cancel within one month, 50% within three months, and 25% within six months. No refund is due if a claim has been made."
+ },
+ {
+  "id": "9.6",
+  "kind": "grant",
+  "title": "Free look",
+  "text": "You may return this policy within 15 days of receiving it if You disagree with its terms. We will refund the premium less medical test costs and stamp duty."
+ },
+ {
+  "id": "9.7",
+  "kind": "duty",
+  "title": "Fraud",
+  "text": "If any claim is fraudulent, all benefits under this policy are forfeited and any amount already paid must be returned."
+ },
+ {
+  "id": "9.8",
+  "kind": "info",
+  "title": "Complaints",
+  "text": "If You are unhappy with a decision, write to Our grievance officer. If the matter is not settled within 30 days, You may approach the Insurance Ombudsman."
+ }
+]

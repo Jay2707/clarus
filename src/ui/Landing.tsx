@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
 import results from '../../evals/results.json';
+import answer from '../assets/answer.webp';
 import { MODEL_BYTES } from '../app/embedder';
-import { CHAPTERS, CLAUSES, TERMS, WAITS, type Term } from '../app/home';
+import { TERMS, WAITS, type Term } from '../app/home';
 import { SAMPLES, type Sample } from '../app/samples';
 import type { Task } from '../rag/answer';
 import { opensOn } from '../rag/figures';
-import { Trace, type Node } from './Trace';
+import { Stage } from './Stage';
 
 interface Props {
   busy: boolean;
@@ -16,31 +17,6 @@ interface Props {
   onFile: (file: File) => void;
 }
 
-// Shortened from real clauses of the sample health policy.
-const CASES = [
-  {
-    name: 'Cataract', clause: '3.4', promise: 'Day care treatment, including cataract surgery',
-    catches: [['6.3', 'Not in the first 24 months'], ['5.2', 'At most ₹40,000 per eye'], ['5.8', 'Less 10% outside the network'], ['5.7', 'Less 20% if first covered at 61 or over']],
-  },
-  {
-    name: 'Having a baby', clause: '3.9', promise: 'The delivery of a child, including by caesarean section',
-    catches: [['6.5', 'Not in the first 24 months'], ['5.5', 'At most ₹35,000 for a normal delivery'], ['5.5', 'At most ₹50,000 for a caesarean'], ['3.9', 'For up to two living children']],
-  },
-  {
-    name: 'Private room', clause: '3.1', promise: 'Room rent, nursing and doctors’ fees during your stay',
-    catches: [['5.1', 'Room rent up to 1% of the sum insured a day'], ['5.1', 'Above that, doctors’ fees are cut in proportion'], ['5.9', 'Nothing for gloves, masks or syringes'], ['5.8', 'Less 10% outside the network']],
-  },
-];
-
-// What the app returns for this question on the sample health policy, without the weaker matches.
-const EXAMPLE: Node[] = [
-  { id: '3.9', label: 'Maternity', side: 'give', why: 'Close in meaning' },
-  { id: '3.10', label: 'Newborn baby', side: 'give', why: 'Close in meaning' },
-  { id: '6.5', label: 'Nothing for 24 months', side: 'take', why: 'Close in meaning' },
-  { id: '5.5', label: 'At most ₹35,000, or ₹50,000 for a caesarean', side: 'take', why: 'Clause 3.9 points to it', from: '3.9' },
-];
-
-const count = (kind: string) => CLAUSES.split(kind).length - 1;
 const [health, budget] = SAMPLES;
 
 const pct = (x: number) => Math.round(x * 100);
@@ -81,6 +57,9 @@ const Band = ({ id, className = '', children }: { id: string; className?: string
 
 /** A sheet that has stopped can be covered by the next, so a control reached with the keyboard is brought back into the open. */
 function uncover(e: FocusEvent<HTMLElement>) {
+  const act = e.target.closest<HTMLElement>('.act');
+  const stage = act?.closest<HTMLElement>('.stage:not(.still)');
+  if (act && stage && e.target.matches(':focus-visible')) return scrollTo({ top: (Number(act.dataset.at) / 4) * (stage.offsetHeight - 2 * innerHeight), behavior: 'instant' });
   const band = e.target.closest<HTMLElement>('.band');
   // A date field does not match :focus-visible, because the focus is on a part inside it.
   if (!band || !e.target.matches(':focus-visible, input')) return;
@@ -100,9 +79,7 @@ function uncover(e: FocusEvent<HTMLElement>) {
 export function Landing({ busy, error, connected, onSample, onFile }: Props) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
-  const [open, setOpen] = useState(0);
   const [text, setText] = useState('');
-  const shown = CASES[open];
   const page = useRef<HTMLElement>(null);
   useEffect(() => {
     // Each graphic plays once, when it comes into view.
@@ -133,9 +110,10 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
       onDragLeave={(e) => e.currentTarget === e.target && setOver(false)}
       onDrop={drop}
     >
-      <Band id="top" className="hero">
-        <div className="pitch">
-          <h1>See what your policy takes back</h1>
+      <i id="top" className="anchor" />
+      <Stage question={health.suggestions[2]} busy={busy} onAnswer={() => onSample(health, 'question', health.suggestions[2])}>
+        <h1>See what your policy takes back</h1>
+        <div>
           <p>Ask your insurance policy a question. Clarus finds the clause that pays, then the limits, waits and exclusions that cut it down.</p>
           <div className="actions">
             <button type="button" className="primary" disabled={busy} onClick={() => input.current?.click()}>Read my policy</button>
@@ -147,57 +125,28 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
             {SAMPLES.map((s) => <button key={s.id} type="button" className="plain" disabled={busy} onClick={() => onSample(s)}>{s.label}</button>)}
           </div>
         </div>
+      </Stage>
 
-        <div className="form">
-          <div className="cases" role="group" aria-label="Examples from the sample health policy">
-            {CASES.map((c, i) => <button key={c.name} type="button" aria-pressed={i === open} onClick={() => setOpen(i)}>{c.name}</button>)}
+      <Band id="tools" className="canary asking">
+        <h2>Now ask it yourself</h2>
+        <form onSubmit={ask}>
+          <label htmlFor="try" className="field">Ask the sample health policy</label>
+          <div className="inline">
+            <input id="try" value={text} maxLength={400} placeholder="Is a root canal covered?" onChange={(e) => setText(e.target.value)} />
+            <button className="primary" disabled={busy || !text.trim()}>Ask</button>
           </div>
-          <div className="copies" key={open} aria-live="polite">
-            <div className="copy top">
-              <p>The policy pays for</p>
-              <p className="promise">{shown.promise}</p>
-              <span className="cl">{shown.clause}</span>
-            </div>
-            <ol aria-label="Then takes back">
-              {shown.catches.map(([clause, text], i) => <li key={text} className="copy" style={{ '--i': i + 1 } as CSSProperties}>{text}<span className="cl">{clause}</span></li>)}
-            </ol>
-          </div>
-        </div>
+        </form>
+        <ul className="suggest">
+          {health.suggestions.map((q) => <li key={q}><button type="button" disabled={busy} onClick={() => onSample(health, 'question', q)}>{q}</button></li>)}
+        </ul>
       </Band>
 
-      <Band id="problem" className="canary">
+      <Band id="product" className="dark product">
         <div className="intro">
-          <h2>{count('t')} of {CLAUSES.length} clauses take something back</h2>
-          <p>This is the whole sample health policy, one bar for each clause. The promises come first. What cuts them down comes in later chapters, in different words, so it is easy to miss until a claim is refused.</p>
+          <h2>The answer, and the page it came from</h2>
+          <p>Clauses in your favour stand beside clauses against you. Choose one and it lights up on your own PDF, so you never have to take Clarus’s word for it.</p>
         </div>
-        <figure>
-          <div className="clauses play" aria-hidden="true">
-            {[...CLAUSES].map((kind, i) => <i key={i} className={kind} style={{ '--i': i } as CSSProperties} />)}
-          </div>
-          <ol className="chapters" aria-hidden="true">{CHAPTERS.map(([name, size]) => <li key={name} style={{ width: `${(size / CLAUSES.length) * 100}%` }}>{name}</li>)}</ol>
-          <figcaption className="key"><span className="give">{count('g')} give</span><span className="take">{count('t')} take back</span></figcaption>
-        </figure>
-      </Band>
-
-      <Band id="tools" className="asking">
-        <div className="stack">
-          <h2>Ask it like you would ask a person</h2>
-          <p>Clarus follows the policy’s own cross-references. The maternity clause, 3.9, points to a cap in 5.5 that a plain search can miss.</p>
-          <form onSubmit={ask}>
-            <label htmlFor="try" className="field">Ask the sample health policy</label>
-            <div className="inline">
-              <input id="try" value={text} maxLength={400} placeholder="Is a root canal covered?" onChange={(e) => setText(e.target.value)} />
-              <button className="primary" disabled={busy || !text.trim()}>Ask</button>
-            </div>
-          </form>
-          <ul className="suggest">
-            {health.suggestions.map((q) => <li key={q}><button type="button" disabled={busy} onClick={() => onSample(health, 'question', q)}>{q}</button></li>)}
-          </ul>
-        </div>
-        <figure className="screen">
-          <figcaption>We asked about having a baby. It came back with four clauses.</figcaption>
-          <div className="wipe play"><Trace question="We are expecting a baby. What will the policy pay?" nodes={EXAMPLE} /></div>
-        </figure>
+        <div className="window"><img src={answer} width="2000" height="1206" loading="lazy" alt="Clarus answering whether a cataract operation is covered in the first year. The clauses are on the left and the highlighted policy page is on the right." /></div>
       </Band>
 
       <Band id="claims" className="green claims">

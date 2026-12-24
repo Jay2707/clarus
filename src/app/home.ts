@@ -2,15 +2,6 @@ import type { Wait } from '../rag/figures';
 
 // Everything the home page says about the sample policies. A test keeps it true to them.
 
-/** Every clause of the sample health policy in order: g gives, t takes back, n does neither. */
-export const CLAUSES = 'nntnnnnnnnnnnngggggggggggggggggtttttttttttttttttttttgtttttttttttttttttggtggtggtn';
-
-/** Its chapters, with how many clauses each has. */
-export const CHAPTERS: [string, number][] = [
-  ['Intro', 3], ['Definitions', 10], ['What it pays for', 13], ['Extras', 4], ['Limits', 9],
-  ['Waiting periods', 13], ['Never paid', 13], ['How to claim', 6], ['Conditions', 9],
-];
-
 export const WAITS: (Pick<Wait, 'amount' | 'unit'> & { id: string; name: string })[] = [
   { id: '6.1', name: 'A new illness', amount: 30, unit: 'day' },
   { id: '6.3(a)', name: 'Cataract surgery', amount: 24, unit: 'month' },

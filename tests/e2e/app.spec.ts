@@ -77,10 +77,30 @@ test('explains a file it cannot read', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('not a PDF');
 });
 
+test('the opening plays in 3D as you scroll, and is plain text with reduced motion', async ({ page }) => {
+  const words = ['See what your policy takes back', 'Eighty clauses', '24 give 42 take back', 'We are expecting a baby. What will the policy pay?', 'At most ₹50,000, and nothing for 24 months'];
+  const line = (name: string) => page.locator('.stage').getByRole('heading', { name });
+  await page.goto('/');
+  // A shader that does not compile logs an error, which fails the test.
+  await expect(page.locator('.stage')).toHaveClass(/lit/, { timeout: 20_000 });
+  for (const [act, name] of words.entries()) {
+    await page.locator('.stage').evaluate((el: HTMLElement, at) => scrollTo({ top: at * (el.offsetHeight - 2 * innerHeight), behavior: 'instant' }), act / 4);
+    await expect(line(name)).toBeInViewport({ ratio: 1 });
+    await expect.poll(() => page.locator('.act').evaluateAll((acts) => acts.flatMap((el, i) => (getComputedStyle(el).opacity === '0' ? [] : [i])))).toEqual([act]);
+  }
+  await page.getByRole('button', { name: 'Open this answer' }).click();
+  await expect(page.locator('.ledger')).toContainText('₹50,000', { timeout: 60_000 });
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.stage')).toHaveClass(/still/);
+  for (const name of words) await expect(line(name)).toBeVisible();
+});
+
 test('home page graphics appear on the way down, and the keyboard can get back to the top', async ({ page }) => {
   await page.goto('/');
   const graphics = page.locator('.play');
-  await expect(graphics).toHaveCount(3);
+  await expect(graphics).toHaveCount(1);
   for (const graphic of await graphics.all()) {
     await graphic.scrollIntoViewIfNeeded();
     await expect(graphic).toHaveClass(/seen/);
@@ -97,8 +117,18 @@ test('home page graphics appear on the way down, and the keyboard can get back t
     })).toBe(true);
   }
   await page.getByRole('button', { name: 'Clarus, home' }).click();
+  // Asked when the slide starts, because a slow machine could miss it on the way.
+  await page.evaluate(() => {
+    const start = document.startViewTransition.bind(document);
+    document.startViewTransition = (update) => {
+      const slide = start(update);
+      const moves = (effect: KeyframeEffect) => effect.pseudoElement === '::view-transition-new(root)' && effect.getKeyframes().some((k) => k.transform);
+      Object.assign(window, { slid: slide.ready.then(() => document.getAnimations().some((a) => moves(a.effect as KeyframeEffect))) });
+      return slide;
+    };
+  });
   await page.getByRole('button', { name: 'Health policy', exact: true }).click();
-  await page.waitForFunction(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').transform !== 'none', null, { timeout: 5000 });
+  await page.waitForFunction(() => (window as unknown as { slid?: Promise<boolean> }).slid, null, { timeout: 30_000 });
   await page.getByRole('tab', { name: 'Proof' }).click();
   await page.getByRole('button', { name: 'Clarus, home' }).click();
   await expect(page.getByRole('button', { name: 'Read my policy' })).toBeVisible();
@@ -110,7 +140,7 @@ test('the menu goes to each section, and a section is covered only once it has b
   const top = (name: string) => page.getByRole('heading', { name }).evaluate((el) => Math.round(el.closest('.band')!.getBoundingClientRect().top));
   const menu = page.getByRole('navigation', { name: 'Main' });
   // Down, then back up to a section that later ones have slid over.
-  for (const [link, heading] of [['Results', 'Tested on a policy it had not seen'], ['Compare', 'Two policies, the same questions'], ['Questions', 'Clarus keeps nothing about you'], ['Ask', 'Ask it like you would ask a person']]) {
+  for (const [link, heading] of [['Results', 'Tested on a policy it had not seen'], ['Compare', 'Two policies, the same questions'], ['Questions', 'Clarus keeps nothing about you'], ['Ask', 'Now ask it yourself']]) {
     await menu.getByRole('link', { name: link, exact: true }).click();
     await expect.poll(() => top(heading)).toBe(64);
     await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
@@ -152,7 +182,7 @@ test('fits a phone without sideways scrolling', async ({ page }) => {
   await page.getByRole('link', { name: 'Questions' }).first().click();
   await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Clarus keeps nothing about you' })).toBeInViewport();
-  expect((await page.locator('.form').boundingBox())!.width).toBeGreaterThan(300);
+  await page.getByRole('button', { name: 'Clarus, home' }).click();
   await page.getByRole('button', { name: 'Health policy', exact: true }).click();
   await ask(page, 'Is a root canal covered?');
   for (const tab of ['Ask', 'Catches', 'Compare', 'Proof']) {

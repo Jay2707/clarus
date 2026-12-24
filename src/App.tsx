@@ -181,7 +181,7 @@ export function App() {
   return (
     <div className={doc ? 'app working' : 'app'}>
       <header>
-        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home">Clarus</button>
+        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home">CLARUS</button>
         {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
         {writer?.via !== 'claude.ai' && (

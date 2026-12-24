@@ -1,8 +1,8 @@
-# Clarus
+# CLARUS
 
 Ask your insurance policy a question. Clarus finds the clause that pays, then the limits, waiting periods and exclusions that cut it down, and highlights each one on the PDF page.
 
-![The Clarus home page, a policy promise with its conditions on the sheets below](docs/home.png)
+![The Clarus home page, a policy promise with the clauses that cut it down](docs/home.png)
 
 ![Asking whether a cataract operation is covered in the first year](docs/answer.png)
 
@@ -100,4 +100,4 @@ For written answers, choose **Connect Claude** and paste an Anthropic API key. I
 
 ## Credits
 
-MIT licence. Bundled: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0), quantised to int8. Built with pdf.js, ONNX Runtime Web, React, Vite, Libre Franklin and Courier Prime.
+MIT licence. Bundled: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0), quantised to int8. Built with pdf.js, ONNX Runtime Web, React, Vite, Marcellus and Hanken Grotesk.

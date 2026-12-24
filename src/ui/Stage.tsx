@@ -1,6 +1,12 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 
 const ACTS = 5;
+/** The last screens of the stage: a short rest on the last act, then the page is turned. */
+export const HOLD = 1.4;
+
+/** The rolled part of a page that is being turned: its printed side, then its back. */
+export const Curl = () => <i className="curl" aria-hidden="true"><i /><i /></i>;
+
 const at = (n: number) => ({ 'data-at': n, style: { '--at': n } as CSSProperties });
 
 interface Props {
@@ -20,12 +26,11 @@ export function Stage({ children, question, busy, onAnswer }: Props) {
     const el = stage.current!;
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
     el.classList.toggle('still', still);
-    // The last screen of the stage is the one the next sheet slides over.
-    const scroll = () => (still ? 0 : Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - 2 * innerHeight))) * (ACTS - 1));
+    const scroll = () => (still ? 0 : Math.min(1, Math.max(0, -el.getBoundingClientRect().top / (el.offsetHeight - HOLD * innerHeight))) * (ACTS - 1));
     const lines = [...el.querySelectorAll<HTMLElement>('[data-at]')];
     const cue = () => {
-      // The menu bar is see-through until the next sheet reaches it.
-      el.classList.toggle('on', el.getBoundingClientRect().bottom - (still ? 0 : innerHeight) > 64);
+      // The menu bar is see-through until the opening has gone.
+      el.classList.toggle('on', el.getBoundingClientRect().bottom > 64);
       if (still) return;
       const s = scroll();
       for (const line of lines) {
@@ -59,6 +64,7 @@ export function Stage({ children, question, busy, onAnswer }: Props) {
 
   return (
     <section ref={stage} className="stage on" style={{ '--acts': ACTS } as CSSProperties}>
+      <i className="cast" />
       <div className="pin">
         <div className="behind" aria-hidden="true">
           <b {...at(0)}>CLARUS</b>
@@ -85,6 +91,7 @@ export function Stage({ children, question, busy, onAnswer }: Props) {
           <button type="button" className="primary" disabled={busy} onClick={onAnswer}>Open this answer</button>
         </div>
       </div>
+      <Curl />
     </section>
   );
 }

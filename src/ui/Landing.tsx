@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
 import results from '../../evals/results.json';
 import answer from '../assets/answer.webp';
 import { MODEL_BYTES } from '../app/embedder';
-import { TERMS, WAITS, type Term } from '../app/home';
+import { WAITS } from '../app/home';
 import { SAMPLES, type Sample } from '../app/samples';
 import type { Task } from '../rag/answer';
 import { opensOn } from '../rag/figures';
-import { Stage } from './Stage';
+import { curl } from './curl';
+import { Curl, HOLD, Stage } from './Stage';
 
 interface Props {
   busy: boolean;
@@ -47,40 +48,57 @@ const QUESTIONS: [string, string][] = [
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-/** Twelve strips of paper. Each starts where the last one ends and turns a little further, so together they curve. The eye is above them. */
-const FOLD = Array.from({ length: 12 }, (_, n) => {
-  const hinge = 'rotateX(calc(var(--turn) * -1))';
-  const transform = `translateY(-260px) perspective(1000px) translateY(260px) ${`${hinge} translateY(calc(var(--strip) * -1)) `.repeat(n)}${hinge}`;
-  return <i key={n} style={{ '--k': n + 1, transform } as CSSProperties} />;
-});
-
-/** A sheet that stays put once read to its end, while the next one is laid over it. The anchor marks where it really starts. */
-const Band = ({ id, className = '', children }: { id: string; className?: string; children: ReactNode }) => (
-  <>
+/** A page of the site. The page before is turned over to show it, so it waits underneath. The anchor marks where it is fully open. */
+const Page = ({ id, className, children }: { id: string; className: string; children: ReactNode }) => (
+  <div className={`leaf ${className}`}>
     <i id={id} className="anchor" />
-    <section className={`band ${className}`}><div className="fold" aria-hidden="true">{FOLD}</div>{children}</section>
-  </>
+    <i className="cast" />
+    <section className="band">{children}</section>
+    <Curl />
+  </div>
 );
 
-/** A sheet that has stopped can be covered by the next, so a control reached with the keyboard is brought back into the open. */
-function uncover(e: FocusEvent<HTMLElement>) {
-  const act = e.target.closest<HTMLElement>('.act');
+/** Turns each page over as its end scrolls up the screen. */
+function turn(leaves: HTMLElement[]) {
+  leaves.slice(1).forEach((next, i) => {
+    const leaf = leaves[i];
+    const p = Math.min(1, Math.max(0, 1 - leaf.getBoundingClientRect().bottom / innerHeight));
+    const [cast, sheet, roll] = ['.cast', '.band, .pin', '.curl'].map((part) => leaf.querySelector<HTMLElement>(part)!);
+    const turning = p > 0 && p < 1;
+    leaf.classList.toggle('turning', turning);
+    next.style.setProperty('--in', p.toFixed(3));
+    if (!turning) return sheet.style.removeProperty('clip-path');
+    const { angle, depth, radius, resting, flat, front, back } = curl(leaf.clientWidth, innerHeight, p);
+    sheet.style.clipPath = flat;
+    (roll.children[0] as HTMLElement).style.clipPath = front;
+    (roll.children[1] as HTMLElement).style.clipPath = back;
+    for (const el of [cast, roll]) for (const [name, value] of [['--angle', `${180 - angle}deg`], ['--depth', `${depth}px`], ['--radius', `${radius}px`], ['--resting', `${resting}px`]]) el.style.setProperty(name, value);
+  });
+}
+
+/** Controls can be under the page before, or on a part that has been turned over. This brings one into the open. */
+function reveal(el: HTMLElement) {
+  const act = el.closest<HTMLElement>('.act');
   const stage = act?.closest<HTMLElement>('.stage:not(.still)');
-  if (act && stage && e.target.matches(':focus-visible')) return scrollTo({ top: (Number(act.dataset.at) / 4) * (stage.offsetHeight - 2 * innerHeight), behavior: 'instant' });
-  const band = e.target.closest<HTMLElement>('.band');
-  // A date field does not match :focus-visible, because the focus is on a part inside it.
-  if (!band || !e.target.matches(':focus-visible, input')) return;
-  const box = e.target.getBoundingClientRect();
-  const next = band.nextElementSibling;
-  const floor = next?.className === 'anchor' ? next.getBoundingClientRect().top : innerHeight;
-  let to = scrollY;
-  if (box.top < 72 || box.bottom > Math.min(floor, innerHeight)) {
-    const start = band.previousElementSibling!.getBoundingClientRect().top;
-    const inside = box.top - band.getBoundingClientRect().top;
-    to += Math.min(start + inside - innerHeight / 3, start - (parseFloat(getComputedStyle(band).top) || 0));
-  }
+  if (act && stage) return scrollTo({ top: (Number(act.dataset.at) / 4) * (stage.offsetHeight - HOLD * innerHeight), behavior: 'instant' });
+  const leaf = el.closest<HTMLElement>('.leaf');
+  if (!leaf) return;
+  const box = el.getBoundingClientRect();
+  const start = leaf.querySelector('.anchor')!.getBoundingClientRect().top;
+  const [open, turns] = [start - 64, leaf.getBoundingClientRect().bottom - innerHeight];
+  const clear = open <= 0 && turns >= 0 && box.top > 72 && box.bottom < innerHeight;
+  const inside = box.top - leaf.querySelector('.band')!.getBoundingClientRect().top;
   // Even when it is in the open, a scroll still under way could cover it, so stop here.
-  scrollTo({ top: to, behavior: 'instant' });
+  scrollTo({ top: scrollY + (clear ? 0 : Math.max(open, Math.min(turns, start + inside - innerHeight / 3))), behavior: 'instant' });
+}
+
+/** Keyboard users must see what they have reached. */
+function uncover({ target }: FocusEvent<HTMLElement>) {
+  // A date field does not match :focus-visible, because the focus is on a part inside it.
+  if (!target.matches(':focus-visible, input')) return;
+  reveal(target);
+  // On a busy machine a scroll that was under way can still land after this, so look again.
+  requestAnimationFrame(() => requestAnimationFrame(() => target === document.activeElement && reveal(target)));
 }
 
 export function Landing({ busy, error, connected, onSample, onFile }: Props) {
@@ -89,13 +107,13 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
   const [text, setText] = useState('');
   const page = useRef<HTMLElement>(null);
   useEffect(() => {
-    // Each graphic plays once, when it comes into view.
-    const seen = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && e.target.classList.add('seen')), { threshold: 0.4 });
-    page.current!.querySelectorAll('.play').forEach((el) => seen.observe(el));
-    // CSS needs each sheet's height to stop it at its end rather than its start.
-    const sized = new ResizeObserver((entries) => entries.forEach(({ target }) => (target as HTMLElement).style.setProperty('--h', `${(target as HTMLElement).offsetHeight}px`)));
-    page.current!.querySelectorAll('.band').forEach((el) => sized.observe(el));
-    return () => (seen.disconnect(), sized.disconnect());
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const leaves = [...page.current!.querySelectorAll<HTMLElement>('.stage, .leaf')];
+    const go = () => turn(leaves);
+    go();
+    addEventListener('scroll', go, { passive: true });
+    addEventListener('resize', go);
+    return () => (removeEventListener('scroll', go), removeEventListener('resize', go));
   }, []);
   const drop = (e: DragEvent) => {
     e.preventDefault();
@@ -134,7 +152,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
         </div>
       </Stage>
 
-      <Band id="tools" className="canary asking">
+      <Page id="ask" className="canary asking">
         <h2>Now ask it yourself</h2>
         <form onSubmit={ask}>
           <label htmlFor="try" className="field">Ask the sample health policy</label>
@@ -146,17 +164,13 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
         <ul className="suggest">
           {health.suggestions.map((q) => <li key={q}><button type="button" disabled={busy} onClick={() => onSample(health, 'question', q)}>{q}</button></li>)}
         </ul>
-      </Band>
+        <figure className="window">
+          <figcaption>Your answer comes with the page it is on</figcaption>
+          <img src={answer} width="2000" height="1206" loading="lazy" alt="Clarus answering whether a cataract operation is covered in the first year. The clauses are on the left and the highlighted policy page is on the right." />
+        </figure>
+      </Page>
 
-      <Band id="product" className="dark product">
-        <div className="intro">
-          <h2>The answer, and the page it came from</h2>
-          <p>Clauses in your favour stand beside clauses against you. Choose one and it lights up on your own PDF, so you never have to take Clarus’s word for it.</p>
-        </div>
-        <div className="window"><img src={answer} width="2000" height="1206" loading="lazy" alt="Clarus answering whether a cataract operation is covered in the first year. The clauses are on the left and the highlighted policy page is on the right." /></div>
-      </Band>
-
-      <Band id="claims" className="green claims">
+      <Page id="claims" className="green claims">
         <div className="stack">
           <h2>Check a rejection letter</h2>
           <p>Paste the letter. Clarus finds the clauses it turns on, so you can check the insurer’s reason against the wording.</p>
@@ -167,32 +181,19 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
           <button type="button" disabled={busy} onClick={() => onSample(budget, 'rejection', budget.letter)}>Check this sample letter</button>
         </div>
         <Calendar />
-      </Band>
+        <p className="switching">Switching insurer? Open a sample and choose Compare to see two policies side by side.</p>
+      </Page>
 
-      <Band id="compare" className="comparing">
-        <div className="intro">
-          <h2>Two policies, the same questions</h2>
-          <p>Before you renew or switch, put the clauses that decide each topic side by side. Both of these samples cover cataract surgery. They do not cover it alike.</p>
-        </div>
-        <table>
-          <thead><tr><th scope="col">Topic</th><th scope="col">{health.name}</th><th scope="col">{budget.name}</th></tr></thead>
-          <tbody>{TERMS.map(([topic, a, b]) => <tr key={topic}><th scope="row">{topic}</th><Cell term={a} /><Cell term={b} /></tr>)}</tbody>
-        </table>
-      </Band>
-
-      <Band id="how" className="dark">
+      <Page id="how" className="dark how">
         <div className="intro">
           <h2>How it works</h2>
           <p>Every step but the last runs inside your browser. There is no server behind Clarus.</p>
         </div>
         <ol className="steps">{STEPS.map(([name, what]) => <li key={name}><h3>{name}</h3><p>{what}</p></li>)}</ol>
-      </Band>
-
-      <Band id="results" className="proof">
         <div className="stack">
           <h2>Tested on a policy it had not seen</h2>
           <p>How often the top eight clauses held everything the answer needs. The set is {questions - 5} answerable questions about the travel policy, written for this project.</p>
-          <ul className="play shares">
+          <ul className="shares">
             {RESULTS.map(([name, share], i) => (
               <li key={name} className={i === 2 ? 'best' : ''}><span>{name}</span><b>{share}%</b><i style={{ width: `${share}%` }} /></li>
             ))}
@@ -207,9 +208,9 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
           </ul>
           <p>You can run the same test yourself: open a sample and choose Proof.</p>
         </div>
-      </Band>
+      </Page>
 
-      <Band id="questions" className="asked">
+      <Page id="questions" className="asked">
         <div className="stack">
           <h2>Clarus keeps nothing about you</h2>
           <p>There is no server, account or tracking. Closing the tab clears everything.</p>
@@ -224,9 +225,9 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
           <h2>Questions</h2>
           <div>{QUESTIONS.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
         </div>
-      </Band>
+      </Page>
 
-      <Band id="start" className="dark closing">
+      <section className="dark closing">
         <div className="dropzone">
           <h2>Drop your policy here</h2>
           <button type="button" className="primary" disabled={busy} onClick={() => input.current?.click()}>Choose a PDF</button>
@@ -238,17 +239,13 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
           <div><h3>On this page</h3><ul>{LINKS.map(([href, name]) => <li key={href}><a href={href}>{name}</a></li>)}</ul></div>
           <p className="small">A reading aid, not legal or financial advice. The sample insurers, policies and letters are fictional.</p>
         </footer>
-      </Band>
+      </section>
       {error && <p className="alert" role="alert">{error}</p>}
     </main>
   );
 }
 
-export const LINKS = [['#tools', 'Ask'], ['#claims', 'Claims'], ['#compare', 'Compare'], ['#how', 'How it works'], ['#results', 'Results'], ['#questions', 'Questions']];
-
-const Cell = ({ term }: { term: Term }) => (
-  <td className={/never/i.test(term.main) ? 'take' : ''}><b>{term.main}</b>{term.more && <span>{term.more}</span>}<small>Clause {term.ids.join(', ')}</small></td>
-);
+export const LINKS = [['#ask', 'Ask'], ['#claims', 'Claims'], ['#how', 'How it works'], ['#questions', 'Questions']];
 
 /** The app's calendar in small, on the sample health policy. */
 function Calendar() {

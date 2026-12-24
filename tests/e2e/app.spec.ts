@@ -84,7 +84,7 @@ test('the opening plays in 3D as you scroll, and is plain text with reduced moti
   // A shader that does not compile logs an error, which fails the test.
   await expect(page.locator('.stage')).toHaveClass(/lit/, { timeout: 20_000 });
   for (const [act, name] of words.entries()) {
-    await page.locator('.stage').evaluate((el: HTMLElement, at) => scrollTo({ top: at * (el.offsetHeight - 2 * innerHeight), behavior: 'instant' }), act / 4);
+    await page.locator('.stage').evaluate((el: HTMLElement, at) => scrollTo({ top: at * (el.offsetHeight - 1.4 * innerHeight), behavior: 'instant' }), act / 4);
     await expect(line(name)).toBeInViewport({ ratio: 1 });
     await expect.poll(() => page.locator('.act').evaluateAll((acts) => acts.flatMap((el, i) => (getComputedStyle(el).opacity === '0' ? [] : [i])))).toEqual([act]);
   }
@@ -97,15 +97,9 @@ test('the opening plays in 3D as you scroll, and is plain text with reduced moti
   for (const name of words) await expect(line(name)).toBeVisible();
 });
 
-test('home page graphics appear on the way down, and the keyboard can get back to the top', async ({ page }) => {
+test('the keyboard can get back to the top of the home page, and a policy slides over it', async ({ page }) => {
   await page.goto('/');
-  const graphics = page.locator('.play');
-  await expect(graphics).toHaveCount(1);
-  for (const graphic of await graphics.all()) {
-    await graphic.scrollIntoViewIfNeeded();
-    await expect(graphic).toHaveClass(/seen/);
-  }
-  // Going backwards from the end, no control may be left under the sheet that covered it.
+  // Going backwards from the end, no control may be left under another page or on a part that is turned over.
   await page.getByRole('button', { name: 'Choose a PDF' }).focus();
   for (let i = 0; i < 22; i++) {
     await page.keyboard.press('Shift+Tab');
@@ -134,46 +128,44 @@ test('home page graphics appear on the way down, and the keyboard can get back t
   await expect(page.getByRole('button', { name: 'Read my policy' })).toBeVisible();
 });
 
-test('the menu goes to each section, and a section is covered only once it has been read', async ({ page }) => {
+test('the menu goes to each page, down and back up', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const top = (name: string) => page.getByRole('heading', { name }).evaluate((el) => Math.round(el.closest('.band')!.getBoundingClientRect().top));
   const menu = page.getByRole('navigation', { name: 'Main' });
-  // Down, then back up to a section that later ones have slid over.
-  for (const [link, heading] of [['Results', 'Tested on a policy it had not seen'], ['Compare', 'Two policies, the same questions'], ['Questions', 'Clarus keeps nothing about you'], ['Ask', 'Now ask it yourself']]) {
+  for (const [link, heading] of [['How it works', 'Tested on a policy it had not seen'], ['Claims', 'Check a rejection letter'], ['Questions', 'Clarus keeps nothing about you'], ['Ask', 'Now ask it yourself']]) {
     await menu.getByRole('link', { name: link, exact: true }).click();
-    await expect.poll(() => top(heading)).toBe(64);
-    await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
-  }
-  for (const band of await page.locator('.band').all()) {
-    const { stop, height } = await band.evaluate((el) => ({ stop: parseFloat(getComputedStyle(el).top), height: (el as HTMLElement).offsetHeight }));
-    expect(stop).toBeCloseTo(Math.min(64, 800 - height), 0);
+    const leaf = page.locator('.leaf', { has: page.getByRole('heading', { name: heading }) });
+    await expect.poll(() => leaf.locator('.anchor').evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(64);
+    await expect(leaf.locator('h2').first()).toBeInViewport({ ratio: 1 });
   }
 });
 
 for (const [device, width, height] of [['a laptop', 1280, 800], ['a phone', 390, 844], ['a large monitor', 2560, 1440]] as const) {
-  test(`pages bend as they arrive on ${device}, and lie flat with everything readable`, async ({ page }) => {
+  test(`pages turn over to show the next one on ${device}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto('/');
-    const bends = await page.locator('.band').evaluateAll(async (bands) => {
-      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-      const bend = (band: Element) => Number(getComputedStyle(band).getPropertyValue('--bend'));
+    const turns = await page.locator('.leaf').evaluateAll(async (leaves) => {
       const seen = [];
-      for (const band of bands) {
-        const start = band.previousElementSibling!.getBoundingClientRect().top + scrollY;
-        scrollTo({ top: start - innerHeight * 0.6, behavior: 'instant' });
-        await frame();
-        const arriving = bend(band);
-        // The last place the page rests before the next one covers it
-        scrollTo({ top: start - parseFloat(getComputedStyle(band).top), behavior: 'instant' });
-        await frame();
-        const faint = [...band.querySelectorAll('h2, h2 + p, label, li, tr, dt, dd, details, form, .reply > p')].filter((el) => Number(getComputedStyle(el).opacity) < 0.99);
-        seen.push({ id: band.previousElementSibling!.id, arriving: arriving > 0.3, flat: bend(band) === 0, faint: faint.map((el) => el.textContent!.slice(0, 30)) });
+      for (const leaf of leaves) {
+        const before = leaf.previousElementSibling!;
+        const end = before.getBoundingClientRect().bottom + scrollY - innerHeight;
+        const at = async (part: number) => {
+          scrollTo({ top: Math.floor(end + part * innerHeight), behavior: 'instant' });
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+          return before.classList.contains('turning');
+        };
+        const top = () => Math.round(leaf.querySelector('.band')!.getBoundingClientRect().top);
+        const corner = () => leaf.contains(document.elementFromPoint(innerWidth - 4, innerHeight * 0.6 - 4));
+        const flat = !(await at(0)) && before.contains(document.elementFromPoint(innerWidth - 4, innerHeight - 4));
+        // Part way, the corner has gone and the next page can be used where it shows.
+        const turning = (await at(0.4)) && corner() && top() === 64;
+        await at(1 - 64 / innerHeight);
+        const { left, top: y } = leaf.querySelector('h2')!.getBoundingClientRect();
+        seen.push({ flat, turning, open: top() === 64 && document.elementFromPoint(left + 5, y + 20)?.tagName });
       }
       return seen;
     });
-    expect(bends).toEqual(bends.map(({ id }) => ({ id, arriving: true, flat: true, faint: [] })));
-    expect(bends).toHaveLength(8);
+    expect(turns).toEqual(Array(4).fill({ flat: true, turning: true, open: 'H2' }));
   });
 }
 

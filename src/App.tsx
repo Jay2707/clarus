@@ -12,7 +12,7 @@ import { Ask, type Result } from './ui/Ask';
 import { Catches } from './ui/Catches';
 import { Compare, type Comparison } from './ui/Compare';
 import { ConnectDialog } from './ui/ConnectDialog';
-import { Landing } from './ui/Landing';
+import { Landing, LINKS } from './ui/Landing';
 import { Proof } from './ui/Proof';
 import { ThemePicker } from './ui/ThemePicker';
 import { Strip, Viewer } from './ui/Viewer';
@@ -88,6 +88,8 @@ export function App() {
   const indexing = useRef<Promise<Index>>(undefined);
   const abort = useRef<AbortController>(undefined);
   const nextId = useRef(1);
+  /** What to ask as soon as the policy is open. */
+  const first = useRef<[Task, string]>(undefined);
 
   useEffect(() => void hostedWriter().then((w) => w && setWriter(w)), []);
 
@@ -102,6 +104,7 @@ export function App() {
       },
       (e) => {
         if (!current()) return;
+        indexing.current = undefined;
         setProgress(undefined);
         setError(message(e));
       },
@@ -110,6 +113,7 @@ export function App() {
 
   const show = (d: Doc) => {
     openId.current = d.id;
+    scrollTo({ top: 0, behavior: 'instant' });
     setSlide(0);
     setDoc(d);
     setIndex(undefined);
@@ -123,11 +127,12 @@ export function App() {
     readIn(d);
   };
 
-  const load = async (source: Sample | File) => {
+  const load = async (source: Sample | File, asking?: [Task, string]) => {
     setBusy(true);
     setError(undefined);
     try {
       const opened = await open(source);
+      first.current = asking;
       turn('policy', () => show(opened));
     } catch (e) {
       setError(message(e));
@@ -140,6 +145,7 @@ export function App() {
     abort.current?.abort();
     openId.current = undefined;
     turn('home', () => {
+      scrollTo({ top: 0, behavior: 'instant' });
       setDoc(undefined);
       setResults([]);
       setIndex(undefined);
@@ -165,7 +171,7 @@ export function App() {
     setBusy(true);
     setError(undefined);
     try {
-      if (!index && !progress) readIn(doc); // the first attempt failed, so try again
+      if (!indexing.current) readIn(doc); // the first attempt failed, so try again
       const ix = index ?? (await indexing.current!);
       const vector = await embedInput(task, input);
       const started = performance.now();
@@ -190,6 +196,12 @@ export function App() {
     }
   };
 
+  useEffect(() => {
+    const asking = first.current;
+    first.current = undefined;
+    if (doc && asking) void ask(...asking);
+  }, [doc]);
+
   const current = results.find((r) => r.id === currentId);
   const cited = useMemo(() => new Set(tab === 'ask' ? current?.search.hits.filter((h) => h.likely).map((h) => h.clause.id) : []), [tab, current]);
   const select = (id: string) => {
@@ -204,6 +216,14 @@ export function App() {
         <button type="button" className="wordmark" onClick={() => (doc ? close() : scrollTo({ top: 0 }))} aria-label="Clarus, home">CLARUS</button>
         {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
+        {!doc && (
+          <>
+            <nav id="menu" popover="auto" aria-label="Main" onClick={(e) => e.target instanceof HTMLAnchorElement && e.currentTarget.hidePopover()}>
+              {LINKS.map(([href, name]) => <a key={href} href={href}>{name}</a>)}
+            </nav>
+            <button type="button" className="plain menu" popoverTarget="menu">Menu</button>
+          </>
+        )}
         {writer?.via !== 'claude.ai' && (
           <button type="button" className="plain" onClick={() => setConnecting(true)}>{writer ? 'Claude connected' : 'Connect Claude'}</button>
         )}
@@ -215,7 +235,7 @@ export function App() {
           busy={busy}
           error={error}
           connected={!!writer}
-          onSample={(s) => void load(s)}
+          onSample={(s, task, input) => void load(s, task && input ? [task, input] : undefined)}
           onFile={(f) => void load(f)}
         />
       ) : (

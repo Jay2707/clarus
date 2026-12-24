@@ -85,11 +85,18 @@ test('home page graphics appear on the way down, and the keyboard can get back t
     await graphic.scrollIntoViewIfNeeded();
     await expect(graphic).toHaveClass(/seen/);
   }
-  await page.keyboard.press('Shift+Tab');
-  await page.keyboard.press('Tab');
-  await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-  await page.getByRole('button', { name: 'Read my policy' }).focus();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  // Going backwards from the end, no control may be left under the sheet that covered it.
+  await page.getByRole('button', { name: 'Choose a PDF' }).focus();
+  for (let i = 0; i < 22; i++) {
+    await page.keyboard.press('Shift+Tab');
+    await expect.poll(() => page.evaluate(() => {
+      const el = document.activeElement!;
+      const { left, top, width, height } = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(left + Math.min(width / 2, 60), top + Math.min(height, innerHeight) / 2);
+      return !!hit && (el.contains(hit) || hit.contains(el)) || `${el.outerHTML.slice(0, 80)} is covered`;
+    })).toBe(true);
+  }
+  await page.getByRole('button', { name: 'Clarus, home' }).click();
   await page.getByRole('button', { name: 'Health policy', exact: true }).click();
   await page.waitForFunction(() => getComputedStyle(document.documentElement, '::view-transition-new(root)').transform !== 'none', null, { timeout: 5000 });
   await page.getByRole('tab', { name: 'Proof' }).click();
@@ -97,22 +104,43 @@ test('home page graphics appear on the way down, and the keyboard can get back t
   await expect(page.getByRole('button', { name: 'Read my policy' })).toBeVisible();
 });
 
-test('one scroll or key press slides exactly one section', async ({ page }) => {
+test('the menu goes to each section, and a section is covered only once it has been read', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/');
-  const at = () => page.evaluate(() => scrollY);
-  await page.mouse.move(600, 400);
-  await page.mouse.wheel(0, 100);
-  await page.mouse.wheel(0, 60); // the trackpad's tail
-  await expect.poll(at).toBe(800);
-  await page.waitForTimeout(300);
-  expect(await at()).toBe(800);
-  await page.keyboard.press('PageDown');
-  await expect.poll(at).toBe(1600);
-  await page.mouse.wheel(0, -100);
-  await expect.poll(at).toBe(800);
-  await page.keyboard.press('ArrowUp');
-  await expect.poll(at).toBe(0);
+  const top = (name: string) => page.getByRole('heading', { name }).evaluate((el) => Math.round(el.closest('.band')!.getBoundingClientRect().top));
+  const menu = page.getByRole('navigation', { name: 'Main' });
+  // Down, then back up to a section that later ones have slid over.
+  for (const [link, heading] of [['Results', 'Tested on a policy it had not seen'], ['Compare', 'Two policies, the same questions'], ['Questions', 'Clarus keeps nothing about you'], ['Ask', 'Ask it like you would ask a person']]) {
+    await menu.getByRole('link', { name: link, exact: true }).click();
+    await expect.poll(() => top(heading)).toBe(64);
+    await expect(page.getByRole('heading', { name: heading })).toBeInViewport();
+  }
+  for (const band of await page.locator('.band').all()) {
+    const { stop, height } = await band.evaluate((el) => ({ stop: parseFloat(getComputedStyle(el).top), height: (el as HTMLElement).offsetHeight }));
+    expect(stop).toBeCloseTo(Math.min(64, 800 - height), 0);
+  }
+});
+
+test('answers a question and checks a letter straight from the home page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByLabel('Ask the sample health policy').fill('How much for cataract surgery?');
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(page.locator('.ledger')).toContainText('₹40,000 per eye', { timeout: 60_000 });
+  await page.getByRole('button', { name: 'Clarus, home' }).click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Claims' }).click();
+  await page.getByRole('button', { name: 'Check this sample letter' }).click();
+  await expect(page.locator('.ledger')).toContainText('12 months', { timeout: 60_000 });
+  await expect(page.locator('.doc-name')).toHaveText('Harbour Essential Health Policy');
+});
+
+test('the home page calendar follows the date', async ({ page }) => {
+  await page.goto('/');
+  const cataract = page.locator('.opens li', { hasText: 'Cataract surgery' });
+  await page.getByLabel('First day of your first policy').fill('2020-01-31');
+  await expect(cataract).toContainText('Open since');
+  await page.getByLabel('First day of your first policy').fill(`${new Date().getFullYear()}-01-01`);
+  await expect(cataract).toContainText('Opens');
+  await expect(cataract).toContainText(String(new Date().getFullYear() + 2));
 });
 
 test('fits a phone without sideways scrolling', async ({ page }) => {
@@ -120,6 +148,10 @@ test('fits a phone without sideways scrolling', async ({ page }) => {
   const fits = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await page.goto('/');
   await fits();
+  await page.getByRole('button', { name: 'Menu' }).click();
+  await page.getByRole('link', { name: 'Questions' }).first().click();
+  await expect(page.getByRole('navigation', { name: 'Main' })).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Clarus keeps nothing about you' })).toBeInViewport();
   expect((await page.locator('.form').boundingBox())!.width).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Health policy', exact: true }).click();
   await ask(page, 'Is a root canal covered?');

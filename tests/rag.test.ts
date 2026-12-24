@@ -13,7 +13,8 @@ import { redact } from '../src/rag/redact';
 import { buildIndex, passage, search, type Index } from '../src/rag/retrieve';
 import { score } from '../src/rag/score';
 import { side } from '../src/ui/bits';
-import { CLAUSES } from '../src/ui/Landing';
+import { CHAPTERS, CLAUSES, TERMS, WAITS } from '../src/app/home';
+import { SAMPLES } from '../src/app/samples';
 
 let embed: Embed;
 const index: Record<string, Index> = {};
@@ -42,6 +43,22 @@ describe('embedding', () => {
 describe('home page', () => {
   it('draws the clauses of the sample health policy as they are', () => {
     expect(CLAUSES).toBe(index.health.policy.clauses.map((c) => side(c.kind)[0]).join(''));
+    const sizes = Object.values(Object.groupBy(index.health.policy.clauses, (c) => c.id.replace('p1-1', '9').split('.')[0])).map((c) => c!.length);
+    expect(CHAPTERS.map(([, size]) => size)).toEqual(sizes);
+  });
+  it('quotes the waiting periods, terms and letter as the samples have them', () => {
+    const real = waits(index.health.policy);
+    for (const { id, amount, unit } of WAITS) expect(real.find((w) => w.clause.id === id)).toMatchObject({ amount, unit });
+    const wording = (name: string, ids: string[]) => index[name].policy.clauses.filter((c) => ids.some((id) => c.id === id || c.id.startsWith(`${id}(`))).map((c) => `${c.lead} ${c.text}`).join(' ');
+    for (const [, health, budget] of TERMS) {
+      for (const [name, term] of [['health', health], ['essential', budget]] as const) {
+        const text = wording(name, term.ids);
+        expect(text).not.toBe('');
+        for (const figure of `${term.main} ${term.more}`.match(/₹?\d[\d,]*%?/g) ?? []) expect(text).toContain(figure);
+      }
+    }
+    expect(SAMPLES[1].letter).toMatch(/kidney.*fourteen months.*clause 5\.3/s);
+    expect(wording('essential', ['5.3'])).toMatch(/12 months of continuous cover have passed.*stones in the kidney or gall bladder/s);
   });
 });
 

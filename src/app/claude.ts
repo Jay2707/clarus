@@ -1,7 +1,7 @@
 import { Answer, buildPrompt, type Task } from '../rag/answer';
 import type { Hit } from '../rag/types';
 
-/** The page's own Claude access when Clarix is opened as a claude.ai artifact. */
+/** The page's own Claude access when Clarus is opened as a claude.ai artifact. */
 type Sample = { json(prompt: string, options: { signal: AbortSignal }): Promise<unknown> };
 declare global {
   interface Window {

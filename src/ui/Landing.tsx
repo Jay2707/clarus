@@ -35,7 +35,7 @@ const { scores } = results.travel;
 const RESULTS = [
   ['Exact words', pct(scores[0].complete)],
   ['Embeddings, the usual RAG', pct(scores[1].complete)],
-  ['Clarix, following the links', pct(scores[3].complete)],
+  ['Clarus, following the links', pct(scores[3].complete)],
 ] as const;
 
 export function Landing({ busy, error, connected, onSample, onFile }: Props) {
@@ -59,7 +59,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
       <section className="band hero">
         <div className="pitch">
           <h1>See what your policy takes back</h1>
-          <p>Ask your insurance policy a question. Clarix finds the clause that pays, then the limits, waits and exclusions that cut it down, and shows each one on the page.</p>
+          <p>Ask your insurance policy a question. Clarus finds the clause that pays, then the limits, waits and exclusions that cut it down, and shows each one on the page.</p>
           <div className="actions">
             <button type="button" className="primary" disabled={busy} onClick={() => input.current?.click()}>Read my policy</button>
             <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) onFile(f); }} />
@@ -73,7 +73,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
 
       <section className="band">
         <h2>The promise and the catch sit on different pages</h2>
-        <p className="lede">A usual document chatbot returns the passage that looks most like your question. Clarix also follows the policy’s own cross-references and defined terms, the way a lawyer reads it.</p>
+        <p className="lede">A usual document chatbot returns the passage that looks most like your question. Clarus also follows the policy’s own cross-references and defined terms, the way a lawyer reads it.</p>
         <Trace question="We are expecting a baby. What will the policy pay?" nodes={EXAMPLE} />
       </section>
 
@@ -91,7 +91,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
       </section>
 
       <section className="band private">
-        <h2>Clarix keeps nothing about you</h2>
+        <h2>Clarus keeps nothing about you</h2>
         <dl>
           <div><dt>No server</dt><dd>The PDF is read and searched by a model running in this tab.</dd></div>
           <div><dt>No storage</dt><dd>No account, cookies, tracking or saved files. Close the tab and it is gone.</dd></div>
@@ -100,7 +100,7 @@ export function Landing({ busy, error, connected, onSample, onFile }: Props) {
       </section>
 
       <footer className="band">
-        <strong>Clarix</strong>
+        <strong>Clarus</strong>
         <span>A reading aid, not legal or financial advice. The sample insurers are fictional.</span>
       </footer>
     </main>

@@ -55,7 +55,7 @@ export function Compare({ index, sample, value, onChange, onSelect, load }: Prop
     return (
       <section>
         <h2>Put another policy beside this one</h2>
-        <p>Clarix asks both policies the same questions and lines up the clauses that decide each answer. Useful before you renew or switch.</p>
+        <p>Clarus asks both policies the same questions and lines up the clauses that decide each answer. Useful before you renew or switch.</p>
         <div className="actions">
           <button type="button" className="primary" disabled={!index || busy} onClick={() => file.current?.click()}>Choose a PDF</button>
           <input ref={file} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void start(f); }} />

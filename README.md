@@ -1,8 +1,8 @@
-# Clarix
+# Clarus
 
-Ask your insurance policy a question. Clarix finds the clause that pays, then the limits, waiting periods and exclusions that cut it down, and highlights each one on the PDF page.
+Ask your insurance policy a question. Clarus finds the clause that pays, then the limits, waiting periods and exclusions that cut it down, and highlights each one on the PDF page.
 
-![The Clarix home page, a magnifier over a policy](docs/home.png)
+![The Clarus home page, a magnifier over a policy](docs/home.png)
 
 ![Asking whether a cataract operation is covered in the first year](docs/answer.png)
 
@@ -25,7 +25,7 @@ A policy promises something on page 2 and takes part of it back on pages 3, 4 an
 
 ## Privacy
 
-Clarix keeps nothing about the people who use it.
+Clarus keeps nothing about the people who use it.
 
 - There is no server and no account. The PDF is parsed, embedded and searched in the browser tab.
 - Nothing is written to disk: no cookies, local storage or databases. Reload and it is gone.

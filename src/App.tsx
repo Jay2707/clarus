@@ -46,7 +46,7 @@ async function open(source: Sample | File): Promise<Doc> {
   } catch (e) {
     const kind = (e as Error).name;
     if (kind === 'PasswordException') throw new Error('This PDF is locked with a password. Save an unlocked copy and try that.');
-    if (kind === 'InvalidPDFException') throw new Error('That file is not a PDF Clarix can open.');
+    if (kind === 'InvalidPDFException') throw new Error('That file is not a PDF Clarus can open.');
     throw e;
   }
 }
@@ -181,7 +181,7 @@ export function App() {
   return (
     <div className={doc ? 'app working' : 'app'}>
       <header>
-        <button type="button" className="wordmark" onClick={close} aria-label="Clarix, home"><Mark />Clarix</button>
+        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home"><Mark />Clarus</button>
         {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
         {writer?.via !== 'claude.ai' && (

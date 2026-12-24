@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type DragEvent, type FocusEvent, type FormEvent, type ReactNode } from 'react';
 import results from '../../evals/results.json';
 import answer from '../assets/answer.webp';
 import { MODEL_BYTES } from '../app/embedder';
@@ -47,11 +47,18 @@ const QUESTIONS: [string, string][] = [
 const pad = (n: number) => String(n).padStart(2, '0');
 const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-/** A sheet that stays put once read to its end, while the next one slides over it. The anchor marks where it really starts. */
+/** Twelve strips of paper. Each starts where the last one ends and turns a little further, so together they curve. The eye is above them. */
+const FOLD = Array.from({ length: 12 }, (_, n) => {
+  const hinge = 'rotateX(calc(var(--turn) * -1))';
+  const transform = `translateY(-260px) perspective(1000px) translateY(260px) ${`${hinge} translateY(calc(var(--strip) * -1)) `.repeat(n)}${hinge}`;
+  return <i key={n} style={{ '--k': n + 1, transform } as CSSProperties} />;
+});
+
+/** A sheet that stays put once read to its end, while the next one is laid over it. The anchor marks where it really starts. */
 const Band = ({ id, className = '', children }: { id: string; className?: string; children: ReactNode }) => (
   <>
     <i id={id} className="anchor" />
-    <section className={`band ${className}`}>{children}</section>
+    <section className={`band ${className}`}><div className="fold" aria-hidden="true">{FOLD}</div>{children}</section>
   </>
 );
 

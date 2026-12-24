@@ -151,6 +151,32 @@ test('the menu goes to each section, and a section is covered only once it has b
   }
 });
 
+for (const [device, width, height] of [['a laptop', 1280, 800], ['a phone', 390, 844], ['a large monitor', 2560, 1440]] as const) {
+  test(`pages bend as they arrive on ${device}, and lie flat with everything readable`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    const bends = await page.locator('.band').evaluateAll(async (bands) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      const bend = (band: Element) => Number(getComputedStyle(band).getPropertyValue('--bend'));
+      const seen = [];
+      for (const band of bands) {
+        const start = band.previousElementSibling!.getBoundingClientRect().top + scrollY;
+        scrollTo({ top: start - innerHeight * 0.6, behavior: 'instant' });
+        await frame();
+        const arriving = bend(band);
+        // The last place the page rests before the next one covers it
+        scrollTo({ top: start - parseFloat(getComputedStyle(band).top), behavior: 'instant' });
+        await frame();
+        const faint = [...band.querySelectorAll('h2, h2 + p, label, li, tr, dt, dd, details, form, .reply > p')].filter((el) => Number(getComputedStyle(el).opacity) < 0.99);
+        seen.push({ id: band.previousElementSibling!.id, arriving: arriving > 0.3, flat: bend(band) === 0, faint: faint.map((el) => el.textContent!.slice(0, 30)) });
+      }
+      return seen;
+    });
+    expect(bends).toEqual(bends.map(({ id }) => ({ id, arriving: true, flat: true, faint: [] })));
+    expect(bends).toHaveLength(8);
+  });
+}
+
 test('answers a question and checks a letter straight from the home page', async ({ page }) => {
   await page.goto('/');
   await page.getByLabel('Ask the sample health policy').fill('How much for cataract surgery?');

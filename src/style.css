@@ -10,13 +10,13 @@
   color-scheme: light;
   --ground: #ffffff; --sheet: #f3f6f6; --ink: #12262c; --soft: #52666c; --rule: #dce3e4; --line: #7b8f95;
   --give: #0d6478; --take: #a8391f; --mark: #d5ecef; --on-ink: #ffffff; --fill: #0f3a47;
-  --canary: #fbf0c6; --green: #dfeee2; --hole: #0f3a4733;
+  --canary: #fbf0c6; --green: #dfeee2; --hole: #0f3a4733; --bent: #1d3f4a;
 }
 [data-theme='dark'] {
   color-scheme: dark;
   --ground: #0c1c21; --sheet: #14282e; --ink: #e8f0f1; --soft: #a0b4b9; --rule: #274047; --line: #6c868d;
   --give: #82cbdb; --take: #f2a088; --mark: #1f4d59; --on-ink: #0c1c21; --fill: #cfe6ea;
-  --canary: #232037; --green: #14302a; --hole: #ffffff2e; --brand: #0a2a34;
+  --canary: #232037; --green: #14302a; --hole: #ffffff2e; --bent: #8fb6c0; --brand: #0a2a34;
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -78,21 +78,53 @@ header a:hover { color: #fff; text-decoration: underline; text-underline-offset:
 .landing.over .band { outline: 2px dashed currentColor; outline-offset: -12px; }
 .landing > .alert { position: fixed; z-index: 21; inset: auto 16px 16px; max-width: 560px; margin-inline: auto; box-shadow: 0 10px 30px -8px rgb(0 0 0 / .5); }
 .anchor { display: block; scroll-margin-top: 64px; }
-/* Each section is a sheet with a punched edge. Read to its end it stops, and the next one slides over it. */
+/* Each section is a sheet of paper. Read to its end it stops, and the next one is laid over it. */
+@property --bend { syntax: '<number>'; inherits: true; initial-value: 0; }
 .band {
-  position: relative; background: var(--ground); overflow: clip; box-shadow: 0 -16px 40px -24px rgb(0 0 0 / .45);
-  padding: clamp(80px, 8vw, 116px) max(clamp(16px, 4vw, 48px), (100vw - 1200px) / 2) clamp(56px, 7vw, 100px);
+  --page: var(--ground); --fold: clamp(150px, 26svh, 230px);
+  position: relative; isolation: isolate; overflow: clip; pointer-events: none;
+  box-shadow: 0 -16px 40px -24px rgb(0 0 0 / calc(.45 - var(--bend) * 5));
+  /* It carries on under the next one, whose curled edge lets it show */
+  margin-bottom: calc(var(--fold) * -1);
+  padding: clamp(80px, 8vw, 116px) max(clamp(16px, 4vw, 48px), (100vw - 1200px) / 2) calc(clamp(56px, 7vw, 100px) + var(--fold));
   display: grid; gap: clamp(28px, 4vw, 48px) clamp(32px, 6vw, 88px);
 }
 @media (prefers-reduced-motion: no-preference) { .band { position: sticky; top: min(64px, 100svh - var(--h, 0px)); } }
-.band::before {
-  content: ''; position: absolute; inset: 0 0 auto; height: 30px; border-bottom: 1px dashed var(--hole);
-  background: radial-gradient(circle at 15px 15px, var(--hole) 4.5px, transparent 5px) 0 0 / 30px 30px;
-}
-.canary { background: var(--canary); }
-.green { background: var(--green); }
-.dark { --hole: #ffffff2e; background: var(--brand); color: #fff; }
+/* The flat part. It starts below the fold, so that the last page shows until the paper comes down on it. */
+.band::before { content: ''; position: absolute; z-index: -1; inset: calc(var(--fold) + 3vw) 0 0; background: var(--page); pointer-events: auto; }
+.band > * { position: relative; pointer-events: auto; }
+.canary { --page: var(--canary); }
+.green { --page: var(--green); }
+.dark { --page: var(--brand); --bent: #8fc3cf; color: #fff; }
 .dark :focus-visible { outline-color: #fff; }
+
+/* The leading edge: strips of paper, each turned a little further than the last. --bend goes from 1, curled over, to 0, flat. */
+@supports (animation-timeline: view()) {
+  .band { animation: unroll linear both; animation-timeline: view(); animation-range: cover 10svh cover 74svh; }
+  .closing { animation-range: entry 8% entry 80%; }
+}
+@keyframes unroll { from { --bend: 1; } }
+.band > .fold { position: absolute; inset: 0 -12vw auto; height: var(--fold); pointer-events: none; transform-origin: bottom; rotate: calc(var(--bend) * var(--lean, 2.4deg)); }
+.band:nth-of-type(odd) { --lean: -2.4deg; }
+/* Its shadow on the last page, and on its own while it hangs over */
+.fold::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .5), rgb(0 0 0 / .2) 40%, rgb(0 0 0 / .06) 70%, transparent); opacity: calc(var(--bend) * 2); }
+.fold::after {
+  content: ''; position: absolute; inset: calc(100% - 1px) 0 -130px;
+  background: linear-gradient(rgb(0 0 0 / calc(var(--bend) - .45)), rgb(0 0 0 / calc(var(--bend) * .3 - .135)) 40%, transparent), linear-gradient(var(--page), var(--page)) top / 100% 7vw no-repeat;
+}
+.fold i {
+  --turn: calc(var(--bend) * 16deg); --strip: calc((var(--fold) - 32px) / 11);
+  position: absolute; z-index: 1; inset: auto 0 0; height: calc(var(--strip) + 4px); transform-origin: bottom; pointer-events: auto;
+  /* The see-through last pixel gives the slanted edge smooth steps */
+  border-top: 1px solid transparent; background: padding-box linear-gradient(to top,
+    color-mix(in srgb, var(--page), var(--bent) calc(42% * pow(sin(var(--turn) * (var(--k) - 1)), 2))),
+    color-mix(in srgb, var(--page), var(--bent) calc(42% * pow(sin(var(--turn) * var(--k)), 2))));
+}
+/* The last strip carries the punched edge */
+.fold i:last-child { height: 33px; }
+.fold i:last-child::before, .fold i:last-child::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 15px 15px, var(--hole) 4.5px, transparent 5px) 0 0 / 30px 32px; }
+.fold i:last-child::after { background: none; border-bottom: 1px dashed var(--hole); opacity: calc(1 - var(--bend) * 6); }
+
 /* The opening. Words behind the paper, the paper, then words in front. */
 .app:has(.stage.on) header { background: linear-gradient(#071d24f2 30%, #071d2499 75%, transparent); }
 .stage { height: calc(var(--acts) * 135svh + 100svh); margin: -64px 0 -100svh; color: #fff; background: #071d24; }
@@ -161,7 +193,7 @@ h1 { font-size: clamp(2.25rem, 4.6vw, 4.25rem); line-height: 1.04; letter-spacin
 .or { gap: 4px 20px; }
 
 /* Ask */
-.asking { align-content: center; min-height: 92svh; }
+.asking { align-content: center; min-height: calc(92svh + var(--fold)); }
 .asking .field { font-size: 1rem; }
 .asking #try { min-height: 96px; padding: 0 0 6px; border-width: 0 0 2px; border-color: var(--ink); border-radius: 0; background: none; font: 400 clamp(1.625rem, 4.4vw, 3.75rem)/1.1 var(--cut); }
 .asking .inline { gap: 0 24px; align-items: end; }
@@ -209,7 +241,7 @@ h1 { font-size: clamp(2.25rem, 4.6vw, 4.25rem); line-height: 1.04; letter-spacin
 .steps h3 { font: 400 clamp(1.75rem, 2.6vw, 2.5rem)/1.1 var(--cut); margin-bottom: 12px; }
 
 /* Results */
-.proof { background: var(--sheet); grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
+.proof { --page: var(--sheet); grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); }
 .shares { display: grid; gap: 22px; margin-top: 12px; }
 .shares li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 8px 16px; }
 .shares b { font: 400 1.5rem/1 var(--cut); }
@@ -234,9 +266,9 @@ dd { margin: 4px 0 18px; color: var(--soft); }
 .asked details p { padding: 0 0 18px 18px; color: var(--soft); max-width: 60ch; }
 
 /* The way in, and the footer */
-.closing { padding-bottom: 0; }
+.closing { margin-bottom: 0; padding-bottom: 0; }
 .closing::after { content: 'CLARUS'; content: 'CLARUS' / ''; font: 400 26.5vw/.74 var(--cut); height: .62em; margin-inline: -50vw; text-align: center; white-space: nowrap; color: #ffffff1f; }
-.dropzone { display: grid; justify-items: center; gap: 18px; text-align: center; padding: clamp(36px, 6vw, 72px) 20px; border: 1px dashed #ffffff80; border-radius: 6px; }
+.dropzone { display: grid; justify-items: center; gap: 18px; text-align: center; padding: clamp(36px, 6vw, 72px) 20px; border: 1px dashed rgb(255 255 255 / calc(.5 - var(--bend) * 2)); border-radius: 6px; }
 footer { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr); gap: 32px clamp(32px, 6vw, 88px); }
 footer .wordmark { color: #fff; margin-bottom: 10px; }
 footer div > p { max-width: 32ch; }
@@ -247,11 +279,20 @@ footer a:hover, footer .plain:hover:not(:disabled) { color: #fff; text-decoratio
 footer div:nth-child(3) ul { columns: 2; }
 footer .small { grid-column: 1 / -1; font-size: .875rem; color: #bfd3d8; border-top: 1px solid rgb(255 255 255 / .18); padding-top: 18px; }
 
-/* Content rises the last little way as its sheet arrives. Tied to the scroll, so it runs both ways. */
+/* What is written near the fold turns with the paper. The rest settles piece by piece, tied to the scroll, so it runs both ways. */
+.band h2, .band h2 + p, .asking label { transform-origin: 50% 100%; transform: perspective(1000px) rotateX(calc(var(--bend) * -80deg)); opacity: calc(1.25 - var(--bend) * 5); }
 @supports (animation-timeline: view()) {
-  .band > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+  .asking form, .suggest li, .reply > p, .opens li, .comparing tr, .steps li, .short li, .asked dl > *, .asked details {
+    animation: rise linear both; animation-timeline: view(); animation-range: entry calc(var(--i, 0) * 24px) entry calc(100% + 48px);
+  }
+  .reply > .turns { animation-name: slip; }
 }
-@keyframes rise { from { translate: 0 48px; } }
+@keyframes rise { from { translate: 0 36px; opacity: 0; } }
+@keyframes slip { from { translate: 56px 20px; rotate: 5deg; opacity: 0; } }
+.steps li:nth-child(2) { --i: 1; }
+.steps li:nth-child(3) { --i: 2; }
+.steps li:nth-child(4) { --i: 3; }
+.steps li:nth-child(5) { --i: 4; }
 
 /* Pages: the policy is a sheet laid over the home page, and lifted off again on the way back */
 header { view-transition-name: top; }

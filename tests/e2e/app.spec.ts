@@ -13,7 +13,7 @@ const test = base.extend<{ page: Page }>({
 
 const upload = async (page: Page, file = 'public/samples/health.pdf') => {
   await page.goto('/');
-  await page.locator('.hero input[type=file]').setInputFiles(file);
+  await page.locator('.landing input[type=file]').setInputFiles(file);
 };
 const ask = async (page: Page, question: string) => {
   await page.getByLabel('What do you want to know?').fill(question);
@@ -73,7 +73,7 @@ test('compares two policies', async ({ page }) => {
 
 test('explains a file it cannot read', async ({ page }) => {
   await page.goto('/');
-  await page.locator('.hero input[type=file]').setInputFiles({ name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
+  await page.locator('.landing input[type=file]').setInputFiles({ name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') });
   await expect(page.getByRole('alert')).toContainText('not a PDF');
 });
 

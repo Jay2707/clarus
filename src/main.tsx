@@ -1,7 +1,8 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import '@fontsource-variable/schibsted-grotesk';
-import '@fontsource-variable/source-serif-4';
+import '@fontsource-variable/libre-franklin';
+import '@fontsource/courier-prime/400.css';
+import '@fontsource/courier-prime/700.css';
 import './style.css';
 import { App } from './App';
 

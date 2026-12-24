@@ -181,7 +181,7 @@ export function App() {
   return (
     <div className={doc ? 'app working' : 'app'}>
       <header>
-        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home"><Mark />Clarus</button>
+        <button type="button" className="wordmark" onClick={close} aria-label="Clarus, home">Clarus</button>
         {doc && <span className="doc-name">{doc.policy.title}</span>}
         <span className="spacer" />
         {writer?.via !== 'claude.ai' && (
@@ -275,10 +275,6 @@ export function App() {
     </div>
   );
 }
-
-const Mark = () => (
-  <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13.5" cy="13.5" r="9" /><path d="M20.5 20.5 28 28M9.5 11.5h8M9.5 15.5h5" /></svg>
-);
 
 function Reading({ progress, total }: { progress: Progress; total: number }) {
   const loading = progress.step === 'load';

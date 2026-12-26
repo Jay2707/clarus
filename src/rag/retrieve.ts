@@ -2,7 +2,7 @@ import { DEFINES } from './classify';
 import { dot } from './embed';
 import type { Clause, Hit, Policy, Via } from './types';
 
-export type Mode = 'bm25' | 'dense' | 'hybrid' | 'linked';
+export type Mode = 'bm25' | 'dense' | 'hybrid' | 'linked' | 'reranked';
 
 export interface Index {
   policy: Policy;
@@ -76,7 +76,7 @@ const blend = (cosine: number[], lexical: number[], weight: number) => {
 };
 
 /** Tuned on the health policy only. The travel policy is the held-out test. */
-export const TUNING = { lexical: 0.1, matches: 3, links: 3 };
+export const TUNING = { lexical: 0.1, matches: 3, links: 3, rerank: 0.15, shortlist: 16 };
 
 /** Share of the top score a plain match needs to count as likely. On the health policy this keeps 41 of 43 needed clauses. */
 const LIKELY = 0.7;
@@ -90,6 +90,17 @@ export interface Search {
   weak: boolean;
 }
 
+function closest(ix: Index, query: string, qvec: Float32Array, mode: Mode) {
+  const lexical = bm25(ix, query);
+  const cosine = ix.vectors.map((v) => dot(v, qvec));
+  const fused = mode === 'bm25' ? lexical : mode === 'dense' ? cosine : blend(cosine, lexical, TUNING.lexical);
+  return { lexical, cosine, fused, order: fused.map((_, i) => i).sort((a, b) => fused[b] - fused[a]) };
+}
+
+/** The clauses worth a second, slower reading, closest first. */
+export const shortlist = (ix: Index, query: string, qvec: Float32Array) =>
+  closest(ix, query, qvec, 'reranked').order.slice(0, TUNING.shortlist).map((i) => passage(ix.policy.clauses[i]));
+
 /**
  * Plain retrieval finds the clause that looks most like the question. In a policy that is usually the
  * promise, while the clause that limits it sits in another section under other words. What ties them
@@ -98,20 +109,23 @@ export interface Search {
  *   match   the closest clauses by meaning, nudged by exact words
  *   links   clauses the top matches cite, clauses that cite them, and the defined terms they turn on
  * Whatever room is left goes to the next closest matches.
+ * `reranked` does the same after a second model has reread the `shortlist`. It needs that model's `scores`.
  */
-export function search(ix: Index, query: string, qvec: Float32Array, mode: Mode = 'linked', k = 8): Search {
+export function search(ix: Index, query: string, qvec: Float32Array, mode: Mode = 'linked', scores: number[] = [], k = 8): Search {
   const { clauses } = ix.policy;
-  const lexical = bm25(ix, query);
-  const cosine = ix.vectors.map((v) => dot(v, qvec));
-  const fused = mode === 'bm25' ? lexical : mode === 'dense' ? cosine : blend(cosine, lexical, TUNING.lexical);
-  const order = fused.map((_, i) => i).sort((a, b) => fused[b] - fused[a]);
+  const { lexical, cosine, fused, order } = closest(ix, query, qvec, mode);
+  if (mode === 'reranked') {
+    const [low, high] = [Math.min(...scores), Math.max(...scores)];
+    const lifted = new Map(order.map((i, at) => [i, fused[i] + (at < scores.length ? (TUNING.rerank * (scores[at] - low)) / (high - low || 1) : 0)]));
+    order.sort((a, b) => lifted.get(b)! - lifted.get(a)!);
+  }
 
   const picked = new Map<number, Via>();
   const add = (i: number, via: Via) => {
     if (i >= 0 && picked.size < k && !picked.has(i)) picked.set(i, via);
   };
 
-  if (mode === 'linked') {
+  if (mode === 'linked' || mode === 'reranked') {
     const at = (id: string) => clauses.findIndex((c) => c.id === id);
     for (const id of query.match(/\b\d+\.\d+(?:\.\d+)*(?:\([a-z]\))?/g) ?? []) add(at(id), { how: 'named' });
     order.slice(0, TUNING.matches).forEach((i) => add(i, { how: 'match' }));
@@ -130,7 +144,7 @@ export function search(ix: Index, query: string, qvec: Float32Array, mode: Mode 
     bm25: lexical[i],
     cosine: cosine[i],
     fused: fused[i],
-    likely: via.how !== 'match' || fused[i] >= LIKELY * fused[order[0]],
+    likely: via.how !== 'match' || fused[i] >= LIKELY * Math.max(...fused),
   }));
   return { hits, weak: Math.max(...cosine) < FLOOR && !hits.some((h) => h.via.how === 'named') };
 }

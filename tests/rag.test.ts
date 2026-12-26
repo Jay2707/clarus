@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import fixture from './minilm.fixture.json';
 import golden from '../evals/golden.json';
-import { loadEmbedder, loadPolicy } from '../evals/load';
+import { loadEmbedder, loadPolicy, loadReranker } from '../evals/load';
 import { buildPrompt, checkPoints, newFigures, type Answer } from '../src/rag/answer';
 import { TOPICS } from '../src/app/samples';
 import { classify } from '../src/rag/classify';
@@ -10,7 +10,7 @@ import { WordPiece, type Embed } from '../src/rag/embed';
 import { figures, opensOn, waits } from '../src/rag/figures';
 import { parsePages, pointers } from '../src/rag/parse';
 import { redact } from '../src/rag/redact';
-import { buildIndex, passage, search, type Index } from '../src/rag/retrieve';
+import { buildIndex, passage, search, shortlist, type Index } from '../src/rag/retrieve';
 import { score } from '../src/rag/score';
 import { heading } from '../src/ui/bits';
 import { curl } from '../src/ui/curl';
@@ -171,6 +171,23 @@ describe('retrieval', () => {
   it('puts a clause named in the question first', async () => {
     expect((await ask('health', 'What does clause 9.2 mean?')).hits[0]).toMatchObject({ clause: { id: '9.2' }, via: { how: 'named' } });
   });
+
+  it('scores a passage against a question like the reference implementation', async () => {
+    const rerank = await loadReranker();
+    // The example and scores on the model's own page. The int8 copy is a little off.
+    const [yes, no] = await rerank('How many people live in Berlin?', ['Berlin had a population of 3,520,031 registered inhabitants in an area of 891.82 square kilometers.', 'Berlin is well known for its museums.']);
+    expect(Math.abs(yes - 8.61)).toBeLessThan(0.5);
+    expect(Math.abs(no + 4.32)).toBeLessThan(0.5);
+
+    const vectors = await embed(golden.travel.map((g) => g.q));
+    const again: number[][] = [];
+    for (const [i, { q }] of golden.travel.entries()) again.push(await rerank(q, shortlist(index.travel, q, vectors[i])));
+    const [before, after] = (['linked', 'reranked'] as const).map((mode) => score(index.travel, golden.travel, vectors, mode, again));
+    expect(after.complete).toBeGreaterThanOrEqual(before.complete);
+    expect(after.mrr).toBeGreaterThan(before.mrr);
+    // Without its scores, as when the model did not load, it finds what linked search does.
+    expect(score(index.travel, golden.travel, vectors, 'reranked').mrr).toBe(before.mrr);
+  }, 60_000);
 
   it('beats plain dense search on the held-out policy', async () => {
     const vectors = await embed(golden.travel.map((g) => g.q));

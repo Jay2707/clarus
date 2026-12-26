@@ -43,13 +43,13 @@ The sample policies, insurers and letters are fictional.
 PDF ─ pdf.js ─ lines ─ outline of clauses ─ type of each clause ─┐
                                                                  ├─ index (in the browser)
                         all-MiniLM-L6-v2, int8, in a Web Worker ─┘
-question ─ closest clauses ─ follow links ─ evidence ─ (optional) Claude ─ quotes and figures checked
+question ─ closest clauses ─ rerank ─ follow links ─ evidence ─ (optional) Claude ─ quotes and figures checked
 ```
 
 1. **Parse** (`src/rag/parse.ts`). Rebuilds the outline from numbering, indents and headings, across columns and restarted numbering. An item in a list keeps the sentence that introduces it, because "(b) hernia of any type" means nothing alone.
 2. **Classify** (`classify.ts`). Rules sort clauses into pays, never pays, not yet, capped, duty and definition.
-3. **Retrieve** (`retrieve.ts`). Embedding similarity with a small BM25 nudge, then the clauses those matches cite, the ones that cite them, and the terms they define.
-4. **Compare** (`src/ui/Compare.tsx`). Runs the same retrieval over both policies. A test checks that the deciding clause is found in both sample policies for all seven preset topics.
+3. **Retrieve** (`retrieve.ts`). Hybrid search: embedding similarity with a small BM25 nudge. A cross-encoder (ms-marco-MiniLM-L6-v2, int8) then rereads the best 16 beside the question and reorders them. Last come the clauses the top matches cite, the ones that cite them, and the terms they define. There is no vector database: a policy is a few dozen to about a thousand clauses, so comparing the question with every one is exact, takes a few milliseconds, and lets the policy stay in the browser.
+4. **Compare** (`src/ui/Compare.tsx`). Runs the same retrieval over both policies, without the reranker, to stay quick. A test checks that the deciding clause is found in both sample policies for all seven preset topics.
 5. **Answer** (`answer.ts`, optional). Claude writes from the eight clauses only. Code then checks that every quote is in the clause it names and flags figures that are not.
 
 Everything except step 5 runs on your device. There is no server.
@@ -63,16 +63,29 @@ Everything except step 5 runs on your device. There is no server.
 | Exact words (BM25) | 50% | 43% |
 | Embeddings | 68% | 71% |
 | Both blended | 68% | 79% |
-| **Both, plus linked clauses** | **89%** | **86%** |
+| Both, plus linked clauses | 89% | 86% |
+| **The same, reranked** | **93%** | **86%** |
+
+What the reranker changed, using the measures Ragas calls context recall and context precision:
+
+| | Health before | Health after | Travel before | Travel after |
+|---|---|---|---|---|
+| Context recall | 0.91 | 0.95 | 0.91 | 0.93 |
+| Context precision | 0.77 | 0.76 | 0.79 | 0.83 |
+| First right clause (MRR) | 0.81 | 0.82 | 0.86 | 0.92 |
+
+`evals/ragas_check.py` scores the same retrievals with [Ragas](https://github.com/explodinggradients/ragas) itself and fails if its numbers differ from these.
 
 Read these with care:
 
 - The sets are small. On travel, one question is worth 3.6 points, so the gain over embeddings is four questions.
 - Both the policies and the questions were written for this project. The insurers are fictional.
-- On travel, linking finds more complete answers but slightly fewer of the clauses that go against you than embeddings alone (85% against 88%).
+- The reranker completed one more health question and no more travel ones. Its gain on travel is in the order of the clauses. It adds 23 MB to the first download and about 0.4 seconds to a question on the machine it was tested on.
+- On travel, Clarus finds no more of the clauses that go against you than embeddings alone (88% each).
+- Written answers have not been scored. The Ragas measures for those, such as faithfulness, need a paid model as the judge.
 - The "weak match" warning caught 4 of 10 off-topic questions.
 
-Two ideas were dropped because the tests showed no gain: a separate search for opposing clauses, and expanding the query from the first results. Equal-weight rank fusion did worse than embeddings alone.
+Three ideas were dropped because the tests showed no gain: a separate search for opposing clauses, expanding the query from the first results, and using the reranker's score to spot off-topic questions. Rejection letters are not reranked, because that has not been tested. Equal-weight rank fusion did worse than embeddings alone.
 
 ## What is different here
 
@@ -97,10 +110,10 @@ npm install
 npm run dev
 ```
 
-`npm test` runs the unit and retrieval tests, `npm run build` then `npm run test:e2e` the browser tests, and `npm run eval` the retrieval scores. The build is a static site in `dist/` (about 40 MB, mostly the model) that any static host can serve.
+`npm test` runs the unit and retrieval tests, `npm run build` then `npm run test:e2e` the browser tests, and `npm run eval` the retrieval scores. The build is a static site in `dist/` (about 63 MB, mostly the two models) that any static host can serve.
 
 For written answers, choose **Connect Claude** and paste an Anthropic API key. It is held in memory only. For a live site, turn on GitHub Pages (Source: GitHub Actions) and run the **Publish site** workflow.
 
 ## Credits
 
-MIT licence. Bundled: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache 2.0), quantised to int8. Built with pdf.js, ONNX Runtime Web, three.js, React, Vite, Marcellus and Hanken Grotesk.
+MIT licence. Bundled: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) and [ms-marco-MiniLM-L6-v2](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) (both Apache 2.0), quantised to int8. Built with pdf.js, ONNX Runtime Web, three.js, React, Vite, Marcellus and Hanken Grotesk.

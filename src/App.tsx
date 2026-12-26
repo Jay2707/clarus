@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { hostedWriter, write, type Writer } from './app/claude';
-import { embed, MODEL_BYTES, type Progress } from './app/embedder';
+import { embed, MODEL_BYTES, rerank, type Progress } from './app/embedder';
 import { openPdf } from './app/pdf';
 import { GENERAL, SAMPLES, type Sample } from './app/samples';
 import type { Task } from './rag/answer';
 import { normalise } from './rag/embed';
 import { readPdf } from './rag/parse';
-import { buildIndex, passage, search, tokens, type Index } from './rag/retrieve';
+import { buildIndex, passage, search, shortlist, tokens, type Index } from './rag/retrieve';
 import { Ask, type Result } from './ui/Ask';
 import { Catches } from './ui/Catches';
 import { Compare, type Comparison } from './ui/Compare';
@@ -175,7 +175,9 @@ export function App() {
       const ix = index ?? (await indexing.current!);
       const vector = await embedInput(task, input);
       const started = performance.now();
-      const found = search(ix, input, vector);
+      // The reranker was only tested on questions, so a letter goes without.
+      const scores = task === 'question' ? await rerank(input, shortlist(ix, input, vector)) : undefined;
+      const found = search(ix, input, vector, scores && 'reranked', scores);
       const ms = performance.now() - started;
       if (openId.current !== policyId) return;
       setResults((all) => [{ id, task, input, search: found, ms, writing: !!writer }, ...all]);
@@ -321,7 +323,7 @@ function Reading({ progress, total }: { progress: Progress; total: number }) {
   const share = loading ? progress.bytes / MODEL_BYTES : progress.done / total;
   return (
     <div className="reading" role="status">
-      <span>{loading ? `Loading the reading model, ${Math.round(progress.bytes / 1e6)} of ${MODEL_BYTES / 1e6} MB` : `Reading clause ${progress.done} of ${total}`}</span>
+      <span>{loading ? `Loading the reading models, ${Math.round(progress.bytes / 1e6)} of ${MODEL_BYTES / 1e6} MB` : `Reading clause ${progress.done} of ${total}`}</span>
       <progress max={1} value={Math.min(share, 1)} />
     </div>
   );

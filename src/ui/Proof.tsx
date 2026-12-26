@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import results from '../../evals/results.json';
 import golden from '../../evals/golden.json';
-import { embed } from '../app/embedder';
-import type { Index, Mode } from '../rag/retrieve';
+import { embed, rerank } from '../app/embedder';
+import { shortlist, type Index, type Mode } from '../rag/retrieve';
 import { score, type Score } from '../rag/score';
 
 const NAMES: Record<Mode, string> = {
@@ -10,15 +10,16 @@ const NAMES: Record<Mode, string> = {
   dense: 'Meaning (embeddings)',
   hybrid: 'Both together',
   linked: 'Both, plus linked clauses',
+  reranked: 'The same, reranked',
 };
-const MODES: Mode[] = ['bm25', 'dense', 'hybrid', 'linked'];
+const MODES: Mode[] = ['bm25', 'dense', 'hybrid', 'linked', 'reranked'];
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-function Table({ scores }: { scores: Omit<Score, 'missed'>[] }) {
+function Table({ scores }: { scores: Omit<Score, 'missed' | 'rows'>[] }) {
   return (
     <ul className="bars-chart">
       {scores.map((s) => (
-        <li key={s.mode} className={s.mode === 'linked' ? 'best' : ''}>
+        <li key={s.mode} className={s.mode === 'reranked' ? 'best' : ''}>
           <span className="name">{NAMES[s.mode]}</span>
           <span className="bar"><span style={{ width: pct(s.complete) }} /></span>
           <b>{pct(s.complete)}</b>
@@ -40,7 +41,8 @@ export function Proof({ index, sample }: { index?: Index; sample?: keyof typeof 
     const started = performance.now();
     const questions = golden[sample];
     const vectors = await embed(questions.map((g) => g.q));
-    setLive({ scores: MODES.map((mode) => score(index, questions, vectors, mode)), ms: performance.now() - started });
+    const again = await Promise.all(questions.map(({ q }, i) => rerank(q, shortlist(index, q, vectors[i]))));
+    setLive({ scores: MODES.map((mode) => score(index, questions, vectors, mode, again)), ms: performance.now() - started });
     setRunning(false);
   };
 
@@ -58,7 +60,8 @@ export function Proof({ index, sample }: { index?: Index; sample?: keyof typeof 
         <h2>What this does not show</h2>
         <ul className="prose">
           <li>Both policies and all {health.questions + travel.questions} questions were written for this project. Real policies are longer and messier, so expect lower numbers on them.</li>
-          <li>On the travel policy, linked retrieval found a smaller share of the individual catches than embeddings alone ({pct(travel.scores[3].catches)} against {pct(travel.scores[1].catches)}), though it completed more questions.</li>
+          <li>On the travel policy, reranking did not complete any more questions. It found a few more of the clauses, and put the first right one nearer the top.</li>
+          <li>Finding the catches is no better there than with embeddings alone: {pct(travel.scores[4].catches)} against {pct(travel.scores[1].catches)}.</li>
           <li>The “no close match” warning is a rough guide. It appeared on {health.offTopicFlagged} and {travel.offTopicFlagged} off-topic questions, and wrongly on {health.onTopicFlagged} and {travel.onTopicFlagged} real ones.</li>
           <li>These numbers test retrieval. Claude’s written answers are checked line by line against the policy, but have not been scored as a set.</li>
         </ul>
@@ -72,8 +75,8 @@ export function Proof({ index, sample }: { index?: Index; sample?: keyof typeof 
             <div role="status">
               <Table scores={live.scores} />
               <p className="quiet">Took {(live.ms / 1000).toFixed(1)} seconds.</p>
-              <h3>What linked retrieval missed</h3>
-              <ul className="prose">{live.scores[3].missed.map((x) => <li key={x.q}>{x.q} <span className="no">{x.missing.join(', ')}</span></li>)}</ul>
+              <h3>What it still missed</h3>
+              <ul className="prose">{live.scores[4].missed.map((x) => <li key={x.q}>{x.q} <span className="no">{x.missing.join(', ')}</span></li>)}</ul>
             </div>
           )}
         </section>

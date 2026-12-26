@@ -1,12 +1,12 @@
 import type { Reply, Request } from './embed.worker';
 
-/** Download size of the model and its runtime, for the progress bar. */
-export const MODEL_BYTES = 38_000_000;
+/** Download size of the two models and their runtime, for the progress bar. */
+export const MODEL_BYTES = 61_000_000;
 
 export type Progress = { step: 'load'; bytes: number } | { step: 'read'; done: number };
 
 interface Job {
-  resolve: (vectors: Float32Array[]) => void;
+  resolve: (result: any) => void;
   reject: (e: Error) => void;
   onProgress?: (p: Progress) => void;
 }
@@ -22,7 +22,7 @@ function start(): Worker {
     const job = jobs.get(data.id);
     if (data.type === 'progress') return job?.onProgress?.({ step: 'read', done: data.done });
     jobs.delete(data.id);
-    if (data.type === 'done') job?.resolve(data.vectors);
+    if (data.type === 'done') job?.resolve(data.result);
     else job?.reject(new Error(data.message));
   };
   w.onerror = () => {
@@ -33,9 +33,12 @@ function start(): Worker {
   return w;
 }
 
-export function embed(texts: string[], onProgress?: (p: Progress) => void): Promise<Float32Array[]> {
+export const embed = (texts: string[], onProgress?: (p: Progress) => void) => send<Float32Array[]>({ texts }, onProgress);
+export const rerank = (query: string, texts: string[]) => send<number[]>({ query, texts });
+
+function send<T>(what: Omit<Request, 'id'>, onProgress?: (p: Progress) => void): Promise<T> {
   worker ??= start();
-  const request: Request = { id: nextId++, texts };
+  const request: Request = { id: nextId++, ...what };
   return new Promise((resolve, reject) => {
     jobs.set(request.id, { resolve, reject, onProgress });
     worker!.postMessage(request);

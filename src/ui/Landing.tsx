@@ -25,13 +25,13 @@ const { scores, questions } = results.travel;
 const RESULTS: [string, number][] = [
   ['Exact words', pct(scores[0].complete)],
   ['Meaning, the usual method', pct(scores[1].complete)],
-  ['Clarus, following the links', pct(scores[3].complete)],
+  ['Clarus, following the links', pct(scores[4].complete)],
 ];
 
 const STEPS = [
   ['Read', 'pdf.js pulls out the text. Clarus rebuilds the outline, so “(b) hernia” keeps the sentence that introduces it.'],
   ['Sort', 'Rules mark each clause as one that pays, never pays, makes you wait, sets a cap or gives you a duty.'],
-  ['Match', 'A small language model in your browser finds the clauses closest in meaning, with a nudge for exact words.'],
+  ['Match', 'A small language model in your browser finds the clauses closest in meaning, with a nudge for exact words. A second one rereads the best 16 beside your question.'],
   ['Follow', 'It then opens the clauses those ones cite, the ones that cite them, and the terms they define.'],
   ['Check', 'If you connect Claude, code checks every quote and figure it writes against the clause it names.'],
 ];
@@ -41,7 +41,7 @@ const QUESTIONS: [string, string][] = [
   ['Can it read a scan or a photo?', 'No. Clarus tells you when a PDF has no readable text. Ask your insurer for the original file.'],
   ['Can it tell me if my claim will be paid?', 'No. It shows the clauses that decide it, so you can read them and ask better questions. It is a reading aid, not legal or financial advice.'],
   ['Do I need a Claude account?', 'No. Finding the clauses needs no account or key. Connecting Claude adds a written answer on top. If you use an API key, Anthropic bills it for those answers.'],
-  ['Why does the first question take a moment?', `Your browser first loads the reading model, about ${Math.round(MODEL_BYTES / 1e6)} MB. It runs on your device, so your policy does not have to leave it.`],
+  ['Why does the first question take a moment?', `Your browser first loads two reading models, about ${Math.round(MODEL_BYTES / 1e6)} MB. They run on your device, so your policy does not have to leave it.`],
   ['Which languages does it read?', 'English only for now.'],
 ];
 
